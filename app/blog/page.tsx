@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getAllPosts } from "@/lib/mdx";
 import { ScrollReveal } from "@/components/scroll-reveal";
-import { ArrowRight, Sparkles, ArrowLeft } from "lucide-react";
+import { ArrowRight, BookOpen, ArrowLeft } from "lucide-react";
 import { Metadata } from "next";
 import { Navbar } from "@/components/navbar";
 import { Logo } from "@/components/logo";
@@ -77,7 +77,7 @@ export default function BlogIndex() {
           <ScrollReveal variant="up" delay={posts.length * 100}>
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 h-full min-h-[200px] text-center group">
               <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3 transition-transform group-hover:scale-110 group-hover:bg-primary/10">
-                <Sparkles className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                <BookOpen className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
               </div>
               <h3 className="font-heading font-700 text-base md:text-lg text-foreground/80 mb-1">
                 More articles coming soon

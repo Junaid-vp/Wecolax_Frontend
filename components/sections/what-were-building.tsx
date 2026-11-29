@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { 
-  Building2, UserCircle2, Star, User, Sparkles, CheckCircle2, 
+  Building2, UserCircle2, Star, User, Zap, CheckCircle2, 
   Briefcase, Wallet, BarChart3
 } from "lucide-react";
 import Image from "next/image";
@@ -112,7 +112,7 @@ export function WhatWereBuilding() {
         </div>
         <div className="flex gap-2.5">
           <div className="w-7 h-7 rounded bg-blue-500/10 flex items-center justify-center shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+            <Zap className="w-3.5 h-3.5 text-blue-400" />
           </div>
           <div>
             <h4 className="font-heading font-700 text-[12px] text-foreground mb-0.5">Get matched instantly</h4>

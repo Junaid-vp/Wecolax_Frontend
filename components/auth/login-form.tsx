@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Building2, Loader2, Mail, Sparkles, UserCircle2 } from "lucide-react";
+import { ArrowLeft, Building2, Loader2, Mail, ShieldCheck, UserCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { ApiRequestError, type UserRole } from "@/lib/api";
 import {
@@ -135,7 +135,7 @@ export function LoginForm({
     <div className={wrapperClass}>
       <div className="text-center mb-6">
         <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground mb-3">
-          <Sparkles className="w-3.5 h-3.5" />
+          <ShieldCheck className="w-3.5 h-3.5" />
           Passwordless Access
         </div>
         <h2 className="font-heading font-semibold text-2xl tracking-tight text-foreground">

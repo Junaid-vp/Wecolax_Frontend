@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/scroll-reveal";
-import { ShieldCheck, BadgeCheck, BarChart3, Zap, Sparkles, ArrowRight } from "lucide-react";
+import { ShieldCheck, BadgeCheck, BarChart3, Zap, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { IntroVideo } from "@/components/sections/intro-video";
@@ -255,7 +255,7 @@ export function HeroSection() {
                 variant="outline"
                 className="px-2.5 py-1 text-[9px] font-medium tracking-wide border-border flex items-center justify-center gap-1 max-w-fit leading-tight"
               >
-                <Sparkles className="w-2.5 h-2.5" /> Onboarding our first community
+                <Zap className="w-2.5 h-2.5" /> Onboarding our first community
               </Badge>
             </div>
             <h1 className="font-heading font-800 text-3xl tracking-tight mb-2 text-foreground">
@@ -369,7 +369,7 @@ export function HeroSection() {
                 variant="outline"
                 className="px-3 py-1.5 text-[10px] font-medium tracking-wide border-border flex items-center justify-center gap-1.5 max-w-fit leading-tight"
               >
-                <Sparkles className="w-3 h-3" /> We&apos;re currently onboarding our first community before launch.
+                <Zap className="w-3 h-3" /> We&apos;re currently onboarding our first community before launch.
               </Badge>
             </div>
           </ScrollReveal>

@@ -10,6 +10,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Intelligent Skill Routing (Wecolax-Frontend)
 
+## UI Rules
+- Never use `Sparkle` or `Sparkles` icons anywhere in the project.
+
 Always activate and read the matching installed skills from `~/.agents/skills/<skill>/SKILL.md` before coding or auditing:
 
 ## 1. Building a Landing Page or UI Section
