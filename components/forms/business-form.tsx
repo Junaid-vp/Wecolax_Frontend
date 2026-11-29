@@ -16,7 +16,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OtpInput } from "@/components/forms/otp-input";
-import { SuccessScreen } from "@/components/forms/success-screen";
 import { LocationPicker } from "@/components/forms/location-picker";
 import { toast } from "sonner";
 import { ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
@@ -39,7 +38,6 @@ export function BusinessForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void
     formData,
     errors,
     resendTimer,
-    submitted,
     globalError,
     turnstileToken,
     otpCode,
@@ -54,7 +52,6 @@ export function BusinessForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void
   const setFlowResendTimer = useRegistrationStore((state) => state.setFlowResendTimer);
   const tickFlowResendTimer = useRegistrationStore((state) => state.tickFlowResendTimer);
   const setFlowTurnstileToken = useRegistrationStore((state) => state.setFlowTurnstileToken);
-  const setFlowSubmitted = useRegistrationStore((state) => state.setFlowSubmitted);
   const resetFlow = useRegistrationStore((state) => state.resetFlow);
 
   const sendOtpMutation = useSendOtpMutation();
@@ -199,24 +196,13 @@ export function BusinessForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void
         ...formData,
         otpCode: code,
       });
-      setFlowSubmitted("business", true);
+      resetFlow("business");
+      toast.success("Account created! Welcome to WeColax.");
+      router.replace("/dashboard/business");
     } catch (error) {
       handleRegistrationError(error, setErrors, setGlobalError, "Verification failed.");
     }
   };
-
-  if (submitted) {
-    return (
-      <SuccessScreen
-        type="business"
-        onReset={() => router.push("/")}
-        onRegisterAgain={() => {
-          resetFlow("business");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
-      />
-    );
-  }
 
   const { title, subtitle } = STEP_CAPTIONS[step as keyof typeof STEP_CAPTIONS];
 

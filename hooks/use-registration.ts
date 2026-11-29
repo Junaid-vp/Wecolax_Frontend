@@ -10,6 +10,7 @@ import {
   sendOtp,
   type CommunityStats,
 } from "@/lib/api";
+import { AUTH_ME_QUERY_KEY } from "@/hooks/use-auth";
 
 export const COMMUNITY_STATS_QUERY_KEY = ["community-stats"] as const;
 
@@ -33,7 +34,10 @@ export function useRegisterBusinessMutation() {
 
   return useMutation({
     mutationFn: registerBusiness,
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data.user) {
+        queryClient.setQueryData(AUTH_ME_QUERY_KEY, data.user);
+      }
       void queryClient.invalidateQueries({ queryKey: COMMUNITY_STATS_QUERY_KEY });
     },
   });
@@ -44,7 +48,10 @@ export function useRegisterCreatorMutation() {
 
   return useMutation({
     mutationFn: registerCreator,
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data.user) {
+        queryClient.setQueryData(AUTH_ME_QUERY_KEY, data.user);
+      }
       void queryClient.invalidateQueries({ queryKey: COMMUNITY_STATS_QUERY_KEY });
     },
   });

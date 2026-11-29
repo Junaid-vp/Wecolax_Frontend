@@ -77,11 +77,11 @@ export async function sendOtp(payload: {
 }
 
 export async function registerBusiness(payload: Record<string, unknown>) {
-  return postJson<ApiResponse>("/api/business/register", payload);
+  return postJson<ApiResponse & { user?: AuthUser }>("/api/business/register", payload);
 }
 
 export async function registerCreator(payload: Record<string, unknown>) {
-  return postJson<ApiResponse>("/api/creator/register", payload);
+  return postJson<ApiResponse & { user?: AuthUser }>("/api/creator/register", payload);
 }
 
 export async function requestLoginOtp(payload: { email: string }) {
