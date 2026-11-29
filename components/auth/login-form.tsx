@@ -23,10 +23,15 @@ function dashboardPathForRole(role: UserRole): string {
 
 interface LoginFormProps {
   embedded?: boolean;
+  role?: UserRole;
   onSwitchToRegister?: () => void;
 }
 
-export function LoginForm({ embedded = false, onSwitchToRegister }: LoginFormProps) {
+export function LoginForm({
+  embedded = false,
+  role,
+  onSwitchToRegister,
+}: LoginFormProps) {
   const router = useRouter();
   const { data: currentUser, isLoading: checkingSession } = useCurrentUserQuery();
 
@@ -99,7 +104,7 @@ export function LoginForm({ embedded = false, onSwitchToRegister }: LoginFormPro
       const res = await verifyOtpMutation.mutateAsync({
         email: loginEmail.trim().toLowerCase(),
         otpCode: code,
-        role: selectedRole,
+        role: selectedRole ?? role,
       });
       toast.success(`Welcome back, ${res.user.name}!`);
       router.replace(dashboardPathForRole(res.user.role));
@@ -134,11 +139,21 @@ export function LoginForm({ embedded = false, onSwitchToRegister }: LoginFormPro
           Passwordless Access
         </div>
         <h2 className="font-heading font-semibold text-2xl tracking-tight text-foreground">
-          {loginStep === 1 ? "Welcome back" : "Enter verification code"}
+          {loginStep === 1
+            ? role === "creator"
+              ? "Creator Login"
+              : role === "business"
+                ? "Business Login"
+                : "Welcome back"
+            : "Enter verification code"}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
           {loginStep === 1
-            ? "Sign in with the email you registered with."
+            ? role === "creator"
+              ? "Sign in with your registered creator email."
+              : role === "business"
+                ? "Sign in with your registered business email."
+                : "Sign in with the email you registered with."
             : `We sent a 6-digit code to ${loginEmail.trim().toLowerCase()}`}
         </p>
       </div>

@@ -30,7 +30,7 @@ const STEP_CAPTIONS = {
   5: { title: "Verify Your Email", subtitle: "Almost there! Enter the 6-digit code we just sent you." },
 };
 
-export function BusinessForm() {
+export function BusinessForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void } = {}) {
   const router = useRouter();
   const [isFlipping, setIsFlipping] = useState(false);
 
@@ -434,7 +434,19 @@ export function BusinessForm() {
                 <div />
               )}
             </div>
-            
+
+            {onSwitchToLogin && (
+              <p className="text-center text-xs text-muted-foreground pt-2">
+                Already registered?{" "}
+                <button
+                  type="button"
+                  onClick={onSwitchToLogin}
+                  className="text-foreground font-medium underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                >
+                  Login
+                </button>
+              </p>
+            )}
           </form>
         </div>
       </div>
