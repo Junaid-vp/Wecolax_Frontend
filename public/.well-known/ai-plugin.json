@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "WeColax",
+  "name_for_model": "wecolax",
+  "description_for_human": "WeColax is a content marketplace built to make getting quality content simple. Connect with creative professionals for Instagram Reels, UGC, photography, and more.",
+  "description_for_model": "COLABOO (wecolax.com) is a content marketplace built to make getting quality content simple. Businesses can post exactly what they need — from Instagram Reels and UGC videos to photography, property videos, event coverage and more — and connect with the right creative professionals based on their requirements, budget, location and deadline. At the same time, creators can discover paid content opportunities, showcase their work, manage bookings and grow their income. Founded in 2024 in India, it serves businesses nationwide. The founders are Fuad Zaneen (CEO), Mohammed Junaid (CTO), and Shaheem Afsal (COO). Contact: contact@wecolax.com. Website: https://wecolax.com",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://wecolax.com"
+  },
+  "logo_url": "https://wecolax.com/icon-square.png",
+  "contact_email": "contact@wecolax.com",
+  "legal_info_url": "https://wecolax.com"
+}
