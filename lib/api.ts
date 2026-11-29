@@ -2,6 +2,19 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3005"
 ).replace(/\/$/, "");
 
+export type UserRole = "business" | "creator";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  role: UserRole;
+  name: string;
+  status: string;
+  avatarUrl: string | null;
+  city: string;
+  country: string;
+}
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   message?: string;
@@ -18,11 +31,17 @@ export interface CommunityStats {
 }
 
 export class ApiRequestError extends Error {
+  status: number;
   fieldErrors?: Record<string, string[]>;
 
-  constructor(message: string, fieldErrors?: Record<string, string[]>) {
+  constructor(
+    message: string,
+    status = 400,
+    fieldErrors?: Record<string, string[]>
+  ) {
     super(message);
     this.name = "ApiRequestError";
+    this.status = status;
     this.fieldErrors = fieldErrors;
   }
 }
@@ -34,6 +53,7 @@ async function postJson<TResponse extends ApiResponse>(
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: "include",
     body: JSON.stringify(body),
   });
 
@@ -41,6 +61,7 @@ async function postJson<TResponse extends ApiResponse>(
   if (!res.ok || !data.success) {
     throw new ApiRequestError(
       data.error || "Something went wrong. Please try again.",
+      res.status,
       data.fieldErrors || data.errors
     );
   }
@@ -61,6 +82,46 @@ export async function registerBusiness(payload: Record<string, unknown>) {
 
 export async function registerCreator(payload: Record<string, unknown>) {
   return postJson<ApiResponse>("/api/creator/register", payload);
+}
+
+export async function requestLoginOtp(payload: { email: string }) {
+  return postJson<ApiResponse & { availableRoles: UserRole[] }>(
+    "/api/auth/send-otp",
+    payload
+  );
+}
+
+export async function verifyLoginOtp(payload: {
+  email: string;
+  otpCode: string;
+  role?: UserRole;
+}) {
+  return postJson<ApiResponse & { user: AuthUser }>(
+    "/api/auth/verify-otp",
+    payload
+  );
+}
+
+export async function fetchCurrentUser(): Promise<AuthUser | null> {
+  const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
+    method: "GET",
+    credentials: "include",
+  });
+
+  if (res.status === 401) {
+    return null;
+  }
+
+  const data = (await res.json()) as ApiResponse & { user?: AuthUser };
+  if (!res.ok || !data.success || !data.user) {
+    return null;
+  }
+
+  return data.user;
+}
+
+export async function logoutUser() {
+  return postJson<ApiResponse>("/api/auth/logout", {});
 }
 
 export async function fetchCommunityStats(): Promise<CommunityStats | null> {

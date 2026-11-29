@@ -168,6 +168,12 @@ export function Navbar({ simple = false }: NavbarProps = {}) {
               <div className="hidden lg:block">
                 <InstallButton />
               </div>
+              <Link
+                href="/login"
+                className="hidden sm:inline-flex h-9 sm:h-10 px-4 items-center justify-center rounded-full text-sm font-medium border border-border/70 bg-background/60 hover:bg-muted transition-colors whitespace-nowrap"
+              >
+                Login
+              </Link>
               {renderNavLink(
                 "join",
                 "Join Now",
@@ -207,6 +213,14 @@ export function Navbar({ simple = false }: NavbarProps = {}) {
             <div className="pt-2">
               <InstallButton />
             </div>
+
+            <Link
+              href="/login"
+              onClick={closeMobile}
+              className={buttonVariants({ variant: "outline", size: "sm", className: "w-full font-semibold cursor-pointer" })}
+            >
+              Login
+            </Link>
             
             {renderNavLink(
               "join",
