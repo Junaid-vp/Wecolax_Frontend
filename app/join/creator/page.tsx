@@ -30,7 +30,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function CreatorJoinPage() {
+export default async function CreatorJoinPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const { mode } = await searchParams;
+  const defaultMode = mode === "login" ? "login" : "register";
+
   return (
     <>
       <Navbar simple />
@@ -66,7 +73,7 @@ export default function CreatorJoinPage() {
           
           {/* Form (Right Side on Desktop, Centered on Mobile) */}
           <div className="w-full lg:w-[600px] flex-shrink-0">
-            <JoinFlipContainer defaultType="creator" />
+            <JoinFlipContainer defaultType="creator" defaultMode={defaultMode} />
           </div>
         </div>
       </div>

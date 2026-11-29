@@ -12,7 +12,7 @@ export default function DashboardIndexPage() {
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      router.replace("/login");
+      router.replace("/join/business?mode=login");
       return;
     }
     router.replace(

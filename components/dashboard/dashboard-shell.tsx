@@ -20,7 +20,7 @@ export function DashboardShell({ expectedRole, children }: DashboardShellProps) 
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      router.replace("/login");
+      router.replace("/join/business?mode=login");
       return;
     }
     if (user.role !== expectedRole) {

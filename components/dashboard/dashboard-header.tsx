@@ -25,7 +25,7 @@ export function DashboardHeader({ user }: { user: AuthUser }) {
     try {
       await logoutMutation.mutateAsync();
       toast.success("Signed out.");
-      router.replace("/login");
+      router.replace("/join/business?mode=login");
     } catch {
       toast.error("Could not sign out. Please try again.");
     }

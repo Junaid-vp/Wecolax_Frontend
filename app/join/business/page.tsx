@@ -30,7 +30,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BusinessJoinPage() {
+export default async function BusinessJoinPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const { mode } = await searchParams;
+  const defaultMode = mode === "login" ? "login" : "register";
+
   return (
     <>
       <Navbar simple />
@@ -66,7 +73,7 @@ export default function BusinessJoinPage() {
           
           {/* Form (Right Side on Desktop, Centered on Mobile) */}
           <div className="w-full lg:w-[600px] flex-shrink-0">
-            <JoinFlipContainer defaultType="business" />
+            <JoinFlipContainer defaultType="business" defaultMode={defaultMode} />
           </div>
           </div>
         </div>
