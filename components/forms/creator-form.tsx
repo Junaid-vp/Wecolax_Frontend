@@ -3,10 +3,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { creatorRegistrationSchema } from "@/lib/schemas";
-import { sendOtp, registerCreator } from "@/lib/api";
+import { CREATOR_CONTENT_TYPES } from "@/lib/constants";
+import { useRegistrationStore } from "@/stores/registration-store";
 import {
-  CREATOR_CONTENT_TYPES,
-} from "@/lib/constants";
+  handleRegistrationError,
+  useRegisterCreatorMutation,
+  useSendOtpMutation,
+} from "@/hooks/use-registration";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,25 +22,6 @@ import { toast } from "sonner";
 import { ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
 
-const initialCreatorState = {
-  fullName: "",
-  country: "",
-  state: "",
-  city: "",
-  instagramOrPortfolio: "",
-  createsContent: [] as string[],
-  createsContentOther: "",
-  startingPrice: "",
-  whatsapp: "",
-  email: "",
-  profilePhotoUrl: "",
-  portfolioLink: "",
-  languages: [] as string[],
-  languagesText: "",
-  experienceLevel: "" as string,
-  feedback: "",
-};
-
 const STEP_CAPTIONS = {
   1: { title: "Welcome to WeColax", subtitle: "We're thrilled to have you. Let's start with your basic details." },
   2: { title: "Showcase Your Craft", subtitle: "Tell us about your unique style and what you love to create." },
@@ -48,50 +32,66 @@ const STEP_CAPTIONS = {
 
 export function CreatorForm() {
   const router = useRouter();
-  const [step, setStep] = useState(1);
   const [isFlipping, setIsFlipping] = useState(false);
-  
-  const [formData, setFormData] = useState(initialCreatorState);
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [resendTimer, setResendTimer] = useState(0);
 
+  const {
+    step,
+    formData,
+    errors,
+    resendTimer,
+    submitted,
+    globalError,
+    turnstileToken,
+    otpCode,
+  } = useRegistrationStore((state) => state.creator);
+
+  const setFlowStep = useRegistrationStore((state) => state.setFlowStep);
+  const updateFlowField = useRegistrationStore((state) => state.updateFlowField);
+  const toggleFlowCheckbox = useRegistrationStore((state) => state.toggleFlowCheckbox);
+  const setFlowErrors = useRegistrationStore((state) => state.setFlowErrors);
+  const setFlowGlobalError = useRegistrationStore((state) => state.setFlowGlobalError);
+  const setFlowOtpCode = useRegistrationStore((state) => state.setFlowOtpCode);
+  const setFlowResendTimer = useRegistrationStore((state) => state.setFlowResendTimer);
+  const tickFlowResendTimer = useRegistrationStore((state) => state.tickFlowResendTimer);
+  const setFlowTurnstileToken = useRegistrationStore((state) => state.setFlowTurnstileToken);
+  const setFlowSubmitted = useRegistrationStore((state) => state.setFlowSubmitted);
+  const resetFlow = useRegistrationStore((state) => state.resetFlow);
+
+  const sendOtpMutation = useSendOtpMutation();
+  const registerMutation = useRegisterCreatorMutation();
+  const submitting = sendOtpMutation.isPending || registerMutation.isPending;
+
+  const isResendCooldownActive = resendTimer > 0;
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (resendTimer > 0) {
-      interval = setInterval(() => {
-        setResendTimer((prev) => prev - 1);
-      }, 1000);
-    }
+    if (!isResendCooldownActive) return;
+    const interval = setInterval(() => {
+      tickFlowResendTimer("creator");
+    }, 1000);
     return () => clearInterval(interval);
-  }, [resendTimer]);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [globalError, setGlobalError] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [otpCode, setOtpCode] = useState("");
+  }, [isResendCooldownActive, tickFlowResendTimer]);
 
   const updateField = (field: string, value: string | string[]) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
+    updateFlowField("creator", field, value);
   };
 
   const toggleCheckbox = (value: string) => {
-    setFormData((prev) => {
-      const arr = prev.createsContent;
-      const next = arr.includes(value)
-        ? arr.filter((v) => v !== value)
-        : [...arr, value];
-      return { ...prev, createsContent: next };
-    });
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next.createsContent;
-      return next;
-    });
+    toggleFlowCheckbox("creator", "createsContent", value);
+  };
+
+  const setErrors = (nextErrors: Record<string, string[]>) => {
+    setFlowErrors("creator", nextErrors);
+  };
+
+  const setGlobalError = (message: string) => {
+    setFlowGlobalError("creator", message);
+  };
+
+  const setOtpCode = (code: string) => {
+    setFlowOtpCode("creator", code);
+  };
+
+  const setTurnstileToken = (token: string | null) => {
+    setFlowTurnstileToken("creator", token);
   };
 
   const validateStep = () => {
@@ -148,12 +148,12 @@ export function CreatorForm() {
 
   const handleNext = () => {
     if (validateStep()) {
-      triggerFlip(() => setStep((s) => s + 1));
+      triggerFlip(() => setFlowStep("creator", step + 1));
     }
   };
 
   const handleBack = () => {
-    triggerFlip(() => setStep((s) => s - 1));
+    triggerFlip(() => setFlowStep("creator", step - 1));
   };
 
   const triggerFlip = (action: () => void) => {
@@ -161,76 +161,47 @@ export function CreatorForm() {
     setTimeout(() => {
       action();
       setIsFlipping(false);
-    }, 250); // Matches the CSS transition duration
+    }, 250);
   };
 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setGlobalError("");
 
-    // Final Validation
     const parsed = creatorRegistrationSchema.safeParse(formData);
     if (!parsed.success) {
       toast.error("Please check the form for errors.", { position: "bottom-center" });
       return;
     }
 
-    setSubmitting(true);
-
     try {
-      const { ok, data } = await sendOtp({
+      await sendOtpMutation.mutateAsync({
         email: formData.email,
         turnstileToken,
       });
 
-      if (!ok || !data.success) {
-        toast.error(data.error || "Failed to send OTP.");
-        setErrors({ submit: [data.error || "Failed to send OTP"] });
-        return;
-      }
-
       toast.success(step === 5 ? "New verification code sent!" : "Verification code sent!");
-      setResendTimer(60);
+      setFlowResendTimer("creator", 60);
       setOtpCode("");
       if (step !== 5) {
-        triggerFlip(() => setStep(5));
+        triggerFlip(() => setFlowStep("creator", 5));
       }
-    } catch {
-      setGlobalError("Something went wrong. Please try again.");
-      toast.error("Something went wrong. Please try again.", { position: "bottom-center" });
-    } finally {
-      setSubmitting(false);
+    } catch (error) {
+      handleRegistrationError(error, setErrors, setGlobalError, "Failed to send OTP.");
     }
   };
 
   const handleVerifyAndSubmit = async (code: string) => {
     setGlobalError("");
-    setSubmitting(true);
 
     try {
-      const { ok, data: result } = await registerCreator({
+      await registerMutation.mutateAsync({
         ...formData,
         otpCode: code,
       });
-
-      const fieldErrors = result.fieldErrors || result.errors;
-      if (!ok || !result.success) {
-        if (fieldErrors) {
-          setErrors(fieldErrors);
-          toast.error("Please fix the highlighted errors.", { position: "bottom-center" });
-        } else {
-          setGlobalError(result.error || "Verification failed.");
-          toast.error(result.error || "Verification failed.", { position: "bottom-center" });
-        }
-        return;
-      }
-
-      setSubmitted(true);
-    } catch {
-      setGlobalError("Something went wrong. Please try again.");
-      toast.error("Something went wrong. Please try again.", { position: "bottom-center" });
-    } finally {
-      setSubmitting(false);
+      setFlowSubmitted("creator", true);
+    } catch (error) {
+      handleRegistrationError(error, setErrors, setGlobalError, "Verification failed.");
     }
   };
 
@@ -240,9 +211,7 @@ export function CreatorForm() {
         type="creator"
         onReset={() => router.push("/")}
         onRegisterAgain={() => {
-          setSubmitted(false);
-          setStep(1);
-          setFormData(initialCreatorState);
+          resetFlow("creator");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />

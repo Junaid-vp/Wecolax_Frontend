@@ -3,10 +3,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { businessRegistrationSchema } from "@/lib/schemas";
-import { sendOtp, registerBusiness } from "@/lib/api";
+import { BUSINESS_CATEGORIES } from "@/lib/constants";
+import { useRegistrationStore } from "@/stores/registration-store";
 import {
-  BUSINESS_CATEGORIES,
-} from "@/lib/constants";
+  handleRegistrationError,
+  useRegisterBusinessMutation,
+  useSendOtpMutation,
+} from "@/hooks/use-registration";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,24 +22,6 @@ import { toast } from "sonner";
 import { ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
 import { Turnstile } from "@marsidev/react-turnstile";
 
-const initialBusinessState = {
-  businessName: "",
-  category: [] as string[],
-  categoryOther: "",
-  country: "",
-  state: "",
-  city: "",
-  instagramOrWebsite: "",
-  contentNeeded: [] as string[],
-  contentNeededOther: "",
-  whatsapp: "",
-  email: "",
-  logoUrl: "",
-  monthlyBudget: "",
-  frequency: "" as string,
-  feedback: "",
-};
-
 const STEP_CAPTIONS = {
   1: { title: "Welcome to WeColax", subtitle: "We're excited to partner with you. Let's start with your business details." },
   2: { title: "Your Industry", subtitle: "Help us understand your niche so we can find the perfect creators for you." },
@@ -47,50 +32,66 @@ const STEP_CAPTIONS = {
 
 export function BusinessForm() {
   const router = useRouter();
-  const [step, setStep] = useState(1);
   const [isFlipping, setIsFlipping] = useState(false);
 
-  const [formData, setFormData] = useState(initialBusinessState);
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
-  const [resendTimer, setResendTimer] = useState(0);
+  const {
+    step,
+    formData,
+    errors,
+    resendTimer,
+    submitted,
+    globalError,
+    turnstileToken,
+    otpCode,
+  } = useRegistrationStore((state) => state.business);
 
+  const setFlowStep = useRegistrationStore((state) => state.setFlowStep);
+  const updateFlowField = useRegistrationStore((state) => state.updateFlowField);
+  const toggleFlowCheckbox = useRegistrationStore((state) => state.toggleFlowCheckbox);
+  const setFlowErrors = useRegistrationStore((state) => state.setFlowErrors);
+  const setFlowGlobalError = useRegistrationStore((state) => state.setFlowGlobalError);
+  const setFlowOtpCode = useRegistrationStore((state) => state.setFlowOtpCode);
+  const setFlowResendTimer = useRegistrationStore((state) => state.setFlowResendTimer);
+  const tickFlowResendTimer = useRegistrationStore((state) => state.tickFlowResendTimer);
+  const setFlowTurnstileToken = useRegistrationStore((state) => state.setFlowTurnstileToken);
+  const setFlowSubmitted = useRegistrationStore((state) => state.setFlowSubmitted);
+  const resetFlow = useRegistrationStore((state) => state.resetFlow);
+
+  const sendOtpMutation = useSendOtpMutation();
+  const registerMutation = useRegisterBusinessMutation();
+  const submitting = sendOtpMutation.isPending || registerMutation.isPending;
+
+  const isResendCooldownActive = resendTimer > 0;
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (resendTimer > 0) {
-      interval = setInterval(() => {
-        setResendTimer((prev) => prev - 1);
-      }, 1000);
-    }
+    if (!isResendCooldownActive) return;
+    const interval = setInterval(() => {
+      tickFlowResendTimer("business");
+    }, 1000);
     return () => clearInterval(interval);
-  }, [resendTimer]);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [globalError, setGlobalError] = useState("");
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [otpCode, setOtpCode] = useState("");
+  }, [isResendCooldownActive, tickFlowResendTimer]);
 
   const updateField = (field: string, value: string | string[]) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
+    updateFlowField("business", field, value);
   };
 
   const toggleCheckbox = (field: "category" | "contentNeeded", value: string) => {
-    setFormData((prev) => {
-      const arr = prev[field] as string[];
-      const next = arr.includes(value)
-        ? arr.filter((v) => v !== value)
-        : [...arr, value];
-      return { ...prev, [field]: next };
-    });
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
+    toggleFlowCheckbox("business", field, value);
+  };
+
+  const setErrors = (nextErrors: Record<string, string[]>) => {
+    setFlowErrors("business", nextErrors);
+  };
+
+  const setGlobalError = (message: string) => {
+    setFlowGlobalError("business", message);
+  };
+
+  const setOtpCode = (code: string) => {
+    setFlowOtpCode("business", code);
+  };
+
+  const setTurnstileToken = (token: string | null) => {
+    setFlowTurnstileToken("business", token);
   };
 
   const validateStep = () => {
@@ -147,12 +148,12 @@ export function BusinessForm() {
 
   const handleNext = () => {
     if (validateStep()) {
-      triggerFlip(() => setStep((s) => s + 1));
+      triggerFlip(() => setFlowStep("business", step + 1));
     }
   };
 
   const handleBack = () => {
-    triggerFlip(() => setStep((s) => s - 1));
+    triggerFlip(() => setFlowStep("business", step - 1));
   };
 
   const triggerFlip = (action: () => void) => {
@@ -160,76 +161,47 @@ export function BusinessForm() {
     setTimeout(() => {
       action();
       setIsFlipping(false);
-    }, 250); // Matches the CSS transition duration
+    }, 250);
   };
 
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setGlobalError("");
 
-    // Final Validation
     const parsed = businessRegistrationSchema.safeParse(formData);
     if (!parsed.success) {
       toast.error("Please check the form for errors.", { position: "bottom-center" });
       return;
     }
 
-    setSubmitting(true);
-
     try {
-      const { ok, data } = await sendOtp({
+      await sendOtpMutation.mutateAsync({
         email: formData.email,
         turnstileToken,
       });
 
-      if (!ok || !data.success) {
-        toast.error(data.error || "Failed to send OTP.");
-        setErrors({ submit: [data.error || "Failed to send OTP"] });
-        return;
-      }
-
       toast.success(step === 5 ? "New verification code sent!" : "Verification code sent!");
-      setResendTimer(60);
+      setFlowResendTimer("business", 60);
       setOtpCode("");
       if (step !== 5) {
-        triggerFlip(() => setStep(5));
+        triggerFlip(() => setFlowStep("business", 5));
       }
-    } catch {
-      setGlobalError("Something went wrong. Please try again.");
-      toast.error("Something went wrong. Please try again.", { position: "bottom-center" });
-    } finally {
-      setSubmitting(false);
+    } catch (error) {
+      handleRegistrationError(error, setErrors, setGlobalError, "Failed to send OTP.");
     }
   };
 
   const handleVerifyAndSubmit = async (code: string) => {
     setGlobalError("");
-    setSubmitting(true);
 
     try {
-      const { ok, data: result } = await registerBusiness({
+      await registerMutation.mutateAsync({
         ...formData,
         otpCode: code,
       });
-
-      const fieldErrors = result.fieldErrors || result.errors;
-      if (!ok || !result.success) {
-        if (fieldErrors) {
-          setErrors(fieldErrors);
-          toast.error("Please fix the highlighted errors.", { position: "bottom-center" });
-        } else {
-          setGlobalError(result.error || "Verification failed.");
-          toast.error(result.error || "Verification failed.", { position: "bottom-center" });
-        }
-        return;
-      }
-
-      setSubmitted(true);
-    } catch {
-      setGlobalError("Something went wrong. Please try again.");
-      toast.error("Something went wrong. Please try again.", { position: "bottom-center" });
-    } finally {
-      setSubmitting(false);
+      setFlowSubmitted("business", true);
+    } catch (error) {
+      handleRegistrationError(error, setErrors, setGlobalError, "Verification failed.");
     }
   };
 
@@ -239,9 +211,7 @@ export function BusinessForm() {
         type="business"
         onReset={() => router.push("/")}
         onRegisterAgain={() => {
-          setSubmitted(false);
-          setStep(1);
-          setFormData(initialBusinessState);
+          resetFlow("business");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />

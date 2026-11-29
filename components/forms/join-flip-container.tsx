@@ -1,17 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { BusinessForm } from "@/components/forms/business-form";
 import { CreatorForm } from "@/components/forms/creator-form";
+import { useRegistrationStore, type JoinType } from "@/stores/registration-store";
 
-export function JoinFlipContainer({ defaultType }: { defaultType: "business" | "creator" }) {
-  const [type, setType] = useState<"business" | "creator">(defaultType);
-  const [isFlipped, setIsFlipped] = useState(defaultType === "creator");
+export function JoinFlipContainer({ defaultType }: { defaultType: JoinType }) {
+  const activeJoinType = useRegistrationStore((state) => state.activeJoinType);
+  const setActiveJoinType = useRegistrationStore((state) => state.setActiveJoinType);
 
-  const toggle = (newType: "business" | "creator") => {
-    if (newType === type) return;
-    setType(newType);
-    setIsFlipped(newType === "creator");
+  useEffect(() => {
+    setActiveJoinType(defaultType);
+  }, [defaultType, setActiveJoinType]);
+
+  const isFlipped = activeJoinType === "creator";
+
+  const toggle = (newType: JoinType) => {
+    if (newType === activeJoinType) return;
+    setActiveJoinType(newType);
     window.history.pushState(null, "", `/join/${newType}`);
   };
 
@@ -20,10 +26,10 @@ export function JoinFlipContainer({ defaultType }: { defaultType: "business" | "
       {/* Title */}
       <div className="text-center mb-1 min-h-[3.5rem]">
         <h1 className="font-heading font-700 text-2xl sm:text-3xl tracking-tight mb-1">
-          {type === "business" ? "Join as a Business" : "Join as a Creator"}
+          {activeJoinType === "business" ? "Join as a Business" : "Join as a Creator"}
         </h1>
         <p className="text-muted-foreground text-sm sm:text-base">
-          {type === "business"
+          {activeJoinType === "business"
             ? "Tell us what content you need, and we'll connect you with the right creators."
             : "Let us know what you do best, and we'll bring the right businesses to you."}
         </p>
@@ -32,17 +38,23 @@ export function JoinFlipContainer({ defaultType }: { defaultType: "business" | "
       {/* Switcher */}
       <div className="flex bg-muted/50 p-1 rounded-lg w-full max-w-sm mx-auto mb-2 sm:mb-4 border border-border/50 relative z-10">
         <button
+          type="button"
           onClick={() => toggle("business")}
           className={`flex-1 text-center py-2 text-sm font-medium rounded-md transition-all ${
-            type === "business" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+            activeJoinType === "business"
+              ? "bg-background shadow-sm text-foreground"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
           Business
         </button>
         <button
+          type="button"
           onClick={() => toggle("creator")}
           className={`flex-1 text-center py-2 text-sm font-medium rounded-md transition-all ${
-            type === "creator" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+            activeJoinType === "creator"
+              ? "bg-background shadow-sm text-foreground"
+              : "text-muted-foreground hover:text-foreground"
           }`}
         >
           Creator

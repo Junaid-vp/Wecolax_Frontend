@@ -2,8 +2,13 @@
 
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { Button } from "@/components/ui/button";
+import { useCommunityStatsQuery } from "@/hooks/use-registration";
 
 export function EarlyCommunity({ creatorCount = 0, businessCount = 0 }: { creatorCount?: number; businessCount?: number }) {
+  const { data } = useCommunityStatsQuery({ creatorCount, businessCount });
+  const liveCreatorCount = data.creatorCount;
+  const liveBusinessCount = data.businessCount;
+
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
@@ -29,12 +34,12 @@ export function EarlyCommunity({ creatorCount = 0, businessCount = 0 }: { creato
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-2xl mx-auto mb-16">
             <div className="p-6 rounded-2xl bg-background border border-border shadow-lg relative overflow-hidden group">
               <div className="absolute inset-0 bg-brand-accent opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none" />
-              <p className="font-heading font-700 text-4xl sm:text-5xl mb-2 text-foreground">{creatorCount}</p>
+              <p className="font-heading font-700 text-4xl sm:text-5xl mb-2 text-foreground">{liveCreatorCount}</p>
               <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Creators</p>
             </div>
             <div className="p-6 rounded-2xl bg-background border border-border shadow-lg relative overflow-hidden group">
               <div className="absolute inset-0 bg-brand-accent opacity-0 group-hover:opacity-5 transition-opacity duration-300 pointer-events-none" />
-              <p className="font-heading font-700 text-4xl sm:text-5xl mb-2 text-foreground">{businessCount}</p>
+              <p className="font-heading font-700 text-4xl sm:text-5xl mb-2 text-foreground">{liveBusinessCount}</p>
               <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Businesses</p>
             </div>
             <div className="p-6 rounded-2xl bg-background border border-border shadow-lg relative overflow-hidden group">

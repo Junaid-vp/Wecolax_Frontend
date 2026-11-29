@@ -17,17 +17,35 @@ export interface CommunityStats {
   businessCount: number;
 }
 
-async function postJson<TResponse>(
+export class ApiRequestError extends Error {
+  fieldErrors?: Record<string, string[]>;
+
+  constructor(message: string, fieldErrors?: Record<string, string[]>) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+async function postJson<TResponse extends ApiResponse>(
   path: string,
   body: unknown
-): Promise<{ ok: boolean; data: TResponse }> {
+): Promise<TResponse> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
   const data = (await res.json()) as TResponse;
-  return { ok: res.ok, data };
+  if (!res.ok || !data.success) {
+    throw new ApiRequestError(
+      data.error || "Something went wrong. Please try again.",
+      data.fieldErrors || data.errors
+    );
+  }
+
+  return data;
 }
 
 export async function sendOtp(payload: {

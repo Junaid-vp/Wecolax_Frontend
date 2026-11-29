@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Syne, Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_TAGLINE, SOCIAL_LINKS } from "@/lib/constants";
 import { ThemeScript } from "@/components/theme-script";
+import { QueryProvider } from "@/components/providers/query-provider";
 import { SplashCursorWrapper } from "@/components/ui/splash-cursor-wrapper";
 import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/next";
@@ -206,11 +207,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-full flex flex-col">
-        <SplashCursorWrapper />
-        {children}
-        <Toaster />
-        <Analytics />
-        <SpeedInsights />
+        <QueryProvider>
+          <SplashCursorWrapper />
+          {children}
+          <Toaster />
+          <Analytics />
+          <SpeedInsights />
+        </QueryProvider>
       </body>
     </html>
   );
