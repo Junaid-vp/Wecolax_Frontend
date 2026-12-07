@@ -5,17 +5,24 @@ import {
   ArrowLeft,
   Check,
   CheckCheck,
+  CreditCard,
   Eye,
+  FileCheck2,
   ImagePlus,
   Loader2,
   Lock,
+  Play,
   RefreshCw,
   Send,
+  ShieldCheck,
+  Slash,
+  Upload,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   ApiRequestError,
+  type ChatAgreementSummary,
   type ChatConversation,
   type RequestStatus,
   type UserRole,
@@ -30,9 +37,33 @@ import {
   useRespondWorkRequestMutation,
   useSendMessageMutation,
 } from "@/hooks/use-chat";
+import {
+  useCancelAgreementMutation,
+  useConversationAgreementQuery,
+} from "@/hooks/use-projects";
 import { useCurrentUserQuery } from "@/hooks/use-auth";
+import { useAuthStore } from "@/stores/auth-store";
 import { presenceKey, useChatStore } from "@/stores/chat-store";
 import { CreatorPublicPreview } from "@/components/dashboard/profile/creator-public-preview";
+import { ChatSystemCard } from "@/components/dashboard/chat/chat-system-card";
+import { SlashCommandMenu } from "@/components/dashboard/chat/slash-command-menu";
+import {
+  getAvailableSlashCommands,
+  type SlashCommandId,
+} from "@/components/dashboard/chat/slash-commands";
+import {
+  formatInrFromPaise,
+  PaymentSecuredModal,
+  WorkOnAgreementModal,
+  WorkStartModal,
+} from "@/components/dashboard/projects/agreement-modals";
+import {
+  ApproveConfirmModal,
+  DisputeModal,
+  ProtectedReviewModal,
+  RevisionRequestModal,
+  SubmitDeliverableModal,
+} from "@/components/dashboard/projects/delivery-modals";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -69,10 +100,16 @@ export function MessagesView({ role }: { role: UserRole }) {
 
   const { data: detail, isLoading: loadingMessages } =
     useConversationMessagesQuery(activeConversationId);
+  const { data: activeAgreement } =
+    useConversationAgreementQuery(activeConversationId);
 
   const respondMutation = useRespondWorkRequestMutation();
   const sendMutation = useSendMessageMutation();
   const markReadMutation = useMarkConversationReadMutation();
+  const cancelAgreementMutation = useCancelAgreementMutation(
+    activeConversationId || "none"
+  );
+  const setActiveDockTab = useAuthStore((s) => s.setActiveDockTab);
 
   const [text, setText] = useState("");
   const [attachmentUrl, setAttachmentUrl] = useState("");
@@ -80,6 +117,19 @@ export function MessagesView({ role }: { role: UserRole }) {
   const [portfolioCreatorId, setPortfolioCreatorId] = useState<string | null>(
     null
   );
+
+  // Slash command & project modal states
+  const [workOnOpen, setWorkOnOpen] = useState(false);
+  const [paymentModalAgreement, setPaymentModalAgreement] =
+    useState<ChatAgreementSummary | null>(null);
+  const [workStartOpen, setWorkStartOpen] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [reviewDeliverableId, setReviewDeliverableId] = useState<string | null>(
+    null
+  );
+  const [approveOpen, setApproveOpen] = useState(false);
+  const [revisionOpen, setRevisionOpen] = useState(false);
+  const [disputeOpen, setDisputeOpen] = useState(false);
 
   const { data: showcaseCreator } = useCreatorShowcaseQuery(portfolioCreatorId);
 
@@ -138,9 +188,56 @@ export function MessagesView({ role }: { role: UserRole }) {
     }
   };
 
+  const currentAgreement: ChatAgreementSummary | null =
+    activeAgreement ??
+    detail?.agreements?.[0] ??
+    activeConversation?.latestAgreement ??
+    null;
+
+  const availableSlashCommands = activeConversation
+    ? getAvailableSlashCommands({
+        role,
+        conversationStatus: activeConversation.status,
+        agreement: currentAgreement,
+      })
+    : [];
+
+  const triggerSlashCommand = (id: SlashCommandId) => {
+    const cmd = availableSlashCommands.find((c) => c.id === id);
+    if (!cmd) {
+      toast.error(`/${id} is not available for your role.`);
+      return;
+    }
+    if (!cmd.enabled) {
+      toast.info(cmd.disabledReason || `/${id} is currently locked.`);
+      return;
+    }
+    setText("");
+    if (id === "work-on") setWorkOnOpen(true);
+    else if (id === "work-start") setWorkStartOpen(true);
+    else if (id === "submit") setSubmitOpen(true);
+    else if (id === "approve") setApproveOpen(true);
+    else if (id === "revision") setRevisionOpen(true);
+    else if (id === "dispute") setDisputeOpen(true);
+  };
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeConversationId || (!text.trim() && !attachmentUrl)) return;
+
+    const trimmed = text.trim();
+    if (trimmed.startsWith("/") && !attachmentUrl) {
+      const cmdToken = trimmed.split(/\s+/)[0].slice(1).toLowerCase() as SlashCommandId;
+      const matched = availableSlashCommands.find((c) => c.id === cmdToken);
+      if (matched) {
+        triggerSlashCommand(matched.id);
+        return;
+      }
+      toast.info(
+        `Unknown command "${trimmed}". Type / to see available workflow commands.`
+      );
+      return;
+    }
 
     const socket = getChatSocket();
     socket.emit("typing:stop", activeConversationId);
@@ -149,7 +246,7 @@ export function MessagesView({ role }: { role: UserRole }) {
       await sendMutation.mutateAsync({
         conversationId: activeConversationId,
         payload: {
-          content: text.trim(),
+          content: trimmed,
           attachmentUrl: attachmentUrl || undefined,
           attachmentType: attachmentUrl ? "image" : undefined,
         },
@@ -159,6 +256,30 @@ export function MessagesView({ role }: { role: UserRole }) {
     } catch (err) {
       toast.error(
         err instanceof ApiRequestError ? err.message : "Failed to send message."
+      );
+    }
+  };
+
+  const handleCancelPreStartAgreement = async () => {
+    if (!currentAgreement) return;
+    try {
+      await cancelAgreementMutation.mutateAsync({
+        agreementId: currentAgreement.id,
+        reason:
+          currentAgreement.status === "PAYMENT_SECURED"
+            ? "Cancelled by business prior to creator /work-start"
+            : "Unpaid agreement cancelled by business",
+      });
+      toast.info(
+        currentAgreement.status === "PAYMENT_SECURED"
+          ? "Agreement cancelled & secured payment refunded."
+          : "Draft agreement cancelled."
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Could not cancel agreement."
       );
     }
   };
@@ -418,6 +539,149 @@ export function MessagesView({ role }: { role: UserRole }) {
                   This work request was declined.
                 </p>
               )}
+
+              {/* Live Agreement / Project Workflow Action Bar */}
+              {activeConversation.status === "ACCEPTED" && (
+                <div className="pt-2 border-t border-border/60 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    {currentAgreement && currentAgreement.status !== "CANCELLED" ? (
+                      <span className="text-muted-foreground">
+                        Agreement:{" "}
+                        <strong className="text-foreground">
+                          {formatInrFromPaise(currentAgreement.agreedAmountPaise)}
+                        </strong>{" "}
+                        · {currentAgreement.status.replaceAll("_", " ")}
+                        {currentAgreement.project
+                          ? ` · Project ${currentAgreement.project.status.replaceAll("_", " ")} (${currentAgreement.project.revisionsUsed}/${currentAgreement.project.revisionsIncluded} rev)`
+                          : ""}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        Ready to finalize? Business can type{" "}
+                        <code className="font-mono text-foreground">/work-on</code> to lock terms &amp; secure payment.
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {role === "business" &&
+                      (!currentAgreement ||
+                        currentAgreement.status === "CANCELLED" ||
+                        currentAgreement.status === "BRAND_APPROVED") && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setWorkOnOpen(true)}
+                          className="h-7 rounded-lg text-[11px] px-2.5 cursor-pointer"
+                        >
+                          <FileCheck2 className="w-3 h-3 mr-1" />
+                          {currentAgreement?.status === "BRAND_APPROVED"
+                            ? "Edit /work-on"
+                            : "/work-on"}
+                        </Button>
+                      )}
+
+                    {role === "business" &&
+                      currentAgreement?.status === "BRAND_APPROVED" && (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() =>
+                              setPaymentModalAgreement(currentAgreement)
+                            }
+                            className="h-7 rounded-lg text-[11px] px-2.5 cursor-pointer"
+                          >
+                            <CreditCard className="w-3 h-3 mr-1" />
+                            Pay {formatInrFromPaise(currentAgreement.agreedAmountPaise)}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={cancelAgreementMutation.isPending}
+                            onClick={handleCancelPreStartAgreement}
+                            className="h-7 rounded-lg text-[11px] px-2 text-destructive cursor-pointer"
+                          >
+                            Cancel
+                          </Button>
+                        </>
+                      )}
+
+                    {role === "business" &&
+                      currentAgreement?.status === "PAYMENT_SECURED" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={cancelAgreementMutation.isPending}
+                          onClick={handleCancelPreStartAgreement}
+                          className="h-7 rounded-lg text-[11px] px-2 text-destructive cursor-pointer"
+                        >
+                          Cancel &amp; Refund
+                        </Button>
+                      )}
+
+                    {role === "creator" &&
+                      currentAgreement?.status === "PAYMENT_SECURED" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setWorkStartOpen(true)}
+                          className="h-7 rounded-lg text-[11px] px-2.5 cursor-pointer"
+                        >
+                          <Play className="w-3 h-3 mr-1" />
+                          /work-start
+                        </Button>
+                      )}
+
+                    {role === "creator" &&
+                      (currentAgreement?.project?.status === "IN_PROGRESS" ||
+                        currentAgreement?.project?.status ===
+                          "REVISION_REQUESTED") && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setSubmitOpen(true)}
+                          className="h-7 rounded-lg text-[11px] px-2.5 cursor-pointer"
+                        >
+                          <Upload className="w-3 h-3 mr-1" />
+                          /submit
+                        </Button>
+                      )}
+
+                    {role === "business" &&
+                      currentAgreement?.project?.status ===
+                        "SUBMITTED_FOR_REVIEW" && (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setApproveOpen(true)}
+                            className="h-7 rounded-lg text-[11px] px-2.5 cursor-pointer"
+                          >
+                            /approve
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={
+                              currentAgreement.project.revisionsUsed >=
+                              currentAgreement.project.revisionsIncluded
+                            }
+                            onClick={() => setRevisionOpen(true)}
+                            className="h-7 rounded-lg text-[11px] px-2.5 cursor-pointer"
+                          >
+                            /revision
+                          </Button>
+                        </>
+                      )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Messages Feed */}
@@ -434,6 +698,29 @@ export function MessagesView({ role }: { role: UserRole }) {
                 </div>
               ) : (
                 detail?.messages.map((msg) => {
+                  if (msg.type && msg.type !== "TEXT") {
+                    return (
+                      <ChatSystemCard
+                        key={msg.id}
+                        msg={msg}
+                        role={role}
+                        agreement={currentAgreement}
+                        onPayNow={() =>
+                          currentAgreement &&
+                          setPaymentModalAgreement(currentAgreement)
+                        }
+                        onWorkStart={() => setWorkStartOpen(true)}
+                        onSubmitWork={() => setSubmitOpen(true)}
+                        onOpenReview={(delivId) =>
+                          setReviewDeliverableId(delivId)
+                        }
+                        onOpenApprove={() => setApproveOpen(true)}
+                        onOpenRevision={() => setRevisionOpen(true)}
+                        onOpenProjects={() => setActiveDockTab("projects")}
+                      />
+                    );
+                  }
+
                   const isMine = msg.senderId === currentUser?.id;
                   return (
                     <div
@@ -489,8 +776,16 @@ export function MessagesView({ role }: { role: UserRole }) {
             {activeConversation.status === "ACCEPTED" ? (
               <form
                 onSubmit={handleSend}
-                className="p-3 border-t border-border bg-background/80 space-y-2"
+                className="p-3 border-t border-border bg-background/80 space-y-2 relative"
               >
+                {text.startsWith("/") && (
+                  <SlashCommandMenu
+                    commands={availableSlashCommands}
+                    query={text}
+                    onSelect={triggerSlashCommand}
+                  />
+                )}
+
                 {attachmentUrl && (
                   <div className="relative inline-block">
                     <img
@@ -533,10 +828,28 @@ export function MessagesView({ role }: { role: UserRole }) {
                     )}
                   </Button>
 
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() =>
+                      setText((prev) => (prev.startsWith("/") ? "" : "/"))
+                    }
+                    title="Project Slash Commands"
+                    aria-label="Open slash commands"
+                    className="w-9 h-9 shrink-0 cursor-pointer"
+                  >
+                    <Slash className="w-4 h-4" />
+                  </Button>
+
                   <Input
                     value={text}
                     onChange={(e) => handleTyping(e.target.value)}
-                    placeholder="Type a message..."
+                    placeholder={
+                      role === "business"
+                        ? "Type a message or /work-on, /approve, /revision..."
+                        : "Type a message or /work-start, /submit..."
+                    }
                     className="flex-1 h-10 rounded-xl"
                   />
 
@@ -584,6 +897,89 @@ export function MessagesView({ role }: { role: UserRole }) {
           open={Boolean(portfolioCreatorId)}
           onOpenChange={(val) => !val && setPortfolioCreatorId(null)}
         />
+      )}
+
+      {activeConversation && (
+        <>
+          <WorkOnAgreementModal
+            open={workOnOpen}
+            onOpenChange={setWorkOnOpen}
+            conversation={activeConversation}
+            existingAgreement={
+              currentAgreement?.status === "BRAND_APPROVED"
+                ? currentAgreement
+                : null
+            }
+            onLockedForPayment={(agr) => setPaymentModalAgreement(agr)}
+          />
+
+          <PaymentSecuredModal
+            open={Boolean(paymentModalAgreement)}
+            onOpenChange={(val) => !val && setPaymentModalAgreement(null)}
+            agreement={paymentModalAgreement}
+            conversationId={activeConversation.id}
+            businessEmail={currentUser?.email}
+            businessName={currentUser?.name}
+          />
+
+          <WorkStartModal
+            open={workStartOpen}
+            onOpenChange={setWorkStartOpen}
+            agreement={currentAgreement}
+            conversationId={activeConversation.id}
+          />
+
+          {currentAgreement?.project && (
+            <>
+              <SubmitDeliverableModal
+                open={submitOpen}
+                onOpenChange={setSubmitOpen}
+                projectId={currentAgreement.project.id}
+                conversationId={activeConversation.id}
+                nextVersion={currentAgreement.project.currentVersion + 1}
+              />
+
+              <ProtectedReviewModal
+                open={Boolean(reviewDeliverableId)}
+                onOpenChange={(val) => !val && setReviewDeliverableId(null)}
+                deliverableId={reviewDeliverableId}
+                projectId={currentAgreement.project.id}
+                conversationId={activeConversation.id}
+                role={role}
+                revisionsUsed={currentAgreement.project.revisionsUsed}
+                revisionsIncluded={currentAgreement.project.revisionsIncluded}
+                onTriggerApprove={() => setApproveOpen(true)}
+                onTriggerRevision={() => setRevisionOpen(true)}
+                onTriggerDispute={() => setDisputeOpen(true)}
+              />
+
+              <ApproveConfirmModal
+                open={approveOpen}
+                onOpenChange={setApproveOpen}
+                projectId={currentAgreement.project.id}
+                conversationId={activeConversation.id}
+                version={currentAgreement.project.currentVersion}
+              />
+
+              <RevisionRequestModal
+                open={revisionOpen}
+                onOpenChange={setRevisionOpen}
+                projectId={currentAgreement.project.id}
+                conversationId={activeConversation.id}
+                revisionsUsed={currentAgreement.project.revisionsUsed}
+                revisionsIncluded={currentAgreement.project.revisionsIncluded}
+              />
+
+              <DisputeModal
+                open={disputeOpen}
+                onOpenChange={setDisputeOpen}
+                projectId={currentAgreement.project.id}
+                conversationId={activeConversation.id}
+                role={role}
+              />
+            </>
+          )}
+        </>
       )}
     </div>
   );

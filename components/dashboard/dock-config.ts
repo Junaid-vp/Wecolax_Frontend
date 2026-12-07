@@ -22,6 +22,7 @@ export const DOCK_TABS_BY_ROLE: Record<UserRole, DockTabItem[]> = {
   business: [
     { id: "home", label: "Home", icon: LayoutGrid },
     { id: "requirements", label: "Requirements", icon: ClipboardList },
+    { id: "projects", label: "Projects", icon: Briefcase },
     { id: "professionals", label: "Professionals", icon: Users },
     { id: "messages", label: "Messages", icon: MessageSquare },
     { id: "profile", label: "Profile", icon: Building2 },

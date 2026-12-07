@@ -1,4 +1,4 @@
-const API_BASE_URL = (
+export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3005"
 ).replace(/\/$/, "");
 
@@ -90,15 +90,104 @@ export interface WorkRequestItem {
   status: RequestStatus;
 }
 
+export type MessageType =
+  | "TEXT"
+  | "SYSTEM_AGREEMENT"
+  | "SYSTEM_PAYMENT"
+  | "SYSTEM_PROJECT"
+  | "SYSTEM_DELIVERY"
+  | "SYSTEM_REVISION"
+  | "SYSTEM_DISPUTE";
+
+export type AgreementStatus =
+  | "BRAND_APPROVED"
+  | "PAYMENT_SECURED"
+  | "ACTIVE"
+  | "CANCELLED"
+  | "COMPLETED"
+  | "DISPUTED";
+
+export type PaymentStatus =
+  | "PENDING"
+  | "ORDER_CREATED"
+  | "SECURED"
+  | "RELEASE_PENDING"
+  | "RELEASED"
+  | "REFUND_PENDING"
+  | "REFUNDED"
+  | "FAILED"
+  | "DISPUTED";
+
+export type ProjectStatus =
+  | "IN_PROGRESS"
+  | "SUBMITTED_FOR_REVIEW"
+  | "REVISION_REQUESTED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "DISPUTED";
+
+export type DisputeStatus =
+  | "OPEN"
+  | "UNDER_REVIEW"
+  | "RESOLVED_REFUND_BRAND"
+  | "RESOLVED_RELEASE_CREATOR"
+  | "RESOLVED_SPLIT"
+  | "CLOSED";
+
+export interface AgreementPaymentSummary {
+  id: string;
+  status: PaymentStatus;
+  provider: string;
+  amountPaise: number;
+  currency?: string;
+  paidAt?: string | null;
+  clearanceEndsAt?: string | null;
+  releasedAt?: string | null;
+  refundedAt?: string | null;
+}
+
+export interface ConversationProjectSummary {
+  id: string;
+  status: ProjectStatus;
+  deadline?: string;
+  revisionsIncluded: number;
+  revisionsUsed: number;
+  currentVersion: number;
+  reviewDueAt?: string | null;
+  completedAt?: string | null;
+}
+
+export interface ChatAgreementSummary {
+  id: string;
+  version?: number;
+  title?: string;
+  deliverables?: string;
+  acceptanceCriteria?: string | null;
+  agreedAmountPaise: number;
+  currency?: string;
+  revisionsIncluded: number;
+  deadline: string;
+  reviewWindowDays?: number;
+  termsVersion?: string;
+  brandAcceptedAt?: string;
+  creatorAcceptedAt?: string | null;
+  status: AgreementStatus;
+  cancelledReason?: string | null;
+  payment: AgreementPaymentSummary | null;
+  project: ConversationProjectSummary | null;
+}
+
 export interface ChatMessage {
   id: string;
   createdAt: string;
   conversationId: string;
-  senderRole: UserRole;
+  senderRole: UserRole | "system";
   senderId: string;
+  type?: MessageType;
   content: string;
   attachmentUrl: string | null;
   attachmentType: string | null;
+  metadata?: Record<string, unknown> | null;
   readAt: string | null;
 }
 
@@ -111,9 +200,11 @@ export interface ChatConversation {
     id: string;
     title: string;
     category: string;
+    deliverables?: string;
     budget: string;
     budgetType: BudgetType;
     maxRevisions: number;
+    deadline?: string | null;
     status: RequirementStatus;
   };
   workRequest: WorkRequestItem;
@@ -129,6 +220,7 @@ export interface ChatConversation {
     lastSeenAt: string | null;
   };
   lastMessage: ChatMessage | null;
+  latestAgreement?: ChatAgreementSummary | null;
   unreadCount: number;
 }
 
@@ -145,10 +237,184 @@ export interface ConversationDetail {
     budget: string;
     budgetType: BudgetType;
     maxRevisions: number;
+    deadline?: string | null;
     status: RequirementStatus;
   };
   workRequest: WorkRequestItem;
+  agreements?: ChatAgreementSummary[];
   messages: ChatMessage[];
+}
+
+export interface TermsClause {
+  heading: string;
+  body: string;
+}
+
+export interface TermsDocument {
+  version: string;
+  role: UserRole;
+  title: string;
+  subtitle: string;
+  clauses: TermsClause[];
+  hash: string;
+}
+
+export interface TermsPayload {
+  version: string;
+  business: TermsDocument;
+  creator: TermsDocument;
+}
+
+export interface DeliverableVaultFile {
+  index: number;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  downloadUrl: string | null;
+}
+
+export interface DeliverableLinkDomain {
+  label: string;
+  host: string;
+  kind: string;
+}
+
+export interface UnlockedDeliverableLink extends DeliverableLinkDomain {
+  url: string;
+}
+
+export interface ProjectDeliverableItem {
+  id: string;
+  createdAt: string;
+  projectId: string;
+  version: number;
+  deliveryNote: string;
+  reviewExpiresAt: string | null;
+  isReviewExpired: boolean;
+  firstViewedAt: string | null;
+  isFinalApproved: boolean;
+  approvedAt: string | null;
+  approvalProofHash: string | null;
+  vaultFiles: DeliverableVaultFile[];
+  linkDomains: DeliverableLinkDomain[];
+  unlockedLinks: UnlockedDeliverableLink[] | null;
+}
+
+export interface ProjectRevisionItem {
+  id: string;
+  createdAt: string;
+  projectId: string;
+  deliverableId: string;
+  revisionNumber: number;
+  instructions: string;
+  previousDeadline: string;
+  extendedDeadline: string;
+}
+
+export interface ProjectDisputeItem {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  raisedByRole: string;
+  reason: string;
+  evidenceNotes: string;
+  status: DisputeStatus;
+  resolutionNote: string | null;
+  resolvedAt: string | null;
+}
+
+export interface ProjectDetailItem {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  conversationId: string;
+  agreementId: string;
+  requirementId: string;
+  status: ProjectStatus;
+  deadline: string;
+  revisionsIncluded: number;
+  revisionsUsed: number;
+  currentVersion: number;
+  reviewDueAt: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  requirement: {
+    id: string;
+    title: string;
+    category: string;
+    budget: string;
+  };
+  agreement: {
+    id: string;
+    version: number;
+    title: string;
+    deliverables: string;
+    acceptanceCriteria: string | null;
+    agreedAmountPaise: number;
+    currency: string;
+    revisionsIncluded: number;
+    reviewWindowDays: number;
+    termsVersion: string;
+    brandAcceptedAt: string;
+    creatorAcceptedAt: string | null;
+    status: AgreementStatus;
+    payment: AgreementPaymentSummary | null;
+  };
+  business: {
+    id: string;
+    businessName: string;
+    logoUrl: string | null;
+    city: string;
+    country: string;
+  };
+  creator: {
+    id: string;
+    fullName: string;
+    displayName: string | null;
+    headline: string | null;
+    profilePhotoUrl: string | null;
+    city: string;
+    country: string;
+  };
+  deliverables: ProjectDeliverableItem[];
+  revisions: ProjectRevisionItem[];
+  disputes: ProjectDisputeItem[];
+}
+
+export interface ProtectedReviewViewerPayload {
+  deliverableId: string;
+  projectId: string;
+  projectTitle: string;
+  version: number;
+  deliveryNote: string;
+  isFinalApproved: boolean;
+  reviewExpiresAt: string | null;
+  firstViewedAt: string | null;
+  watermarkText: string;
+  mediaPreviews: Array<{
+    index: number;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    streamUrl: string;
+  }>;
+  embedPreviews: Array<{
+    label: string;
+    host: string;
+    kind: string;
+    embedSupported: boolean;
+    embedUrl: string | null;
+    unlockedOriginalUrl: string | null;
+  }>;
+}
+
+export interface PaymentOrderPayload {
+  mode: "razorpay" | "demo";
+  keyId: string | null;
+  orderId: string;
+  amountPaise: number;
+  currency: string;
+  agreementId: string;
 }
 
 export type CreatorPublicShowcase = Omit<
@@ -274,6 +540,28 @@ async function requestJson<TResponse extends ApiResponse>(
   if (!res.ok || !data.success) {
     throw new ApiRequestError(
       data.error || "Something went wrong. Please try again.",
+      res.status,
+      data.fieldErrors || data.errors
+    );
+  }
+
+  return data;
+}
+
+async function requestFormData<TResponse extends ApiResponse>(
+  path: string,
+  formData: FormData
+): Promise<TResponse> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+
+  const data = (await res.json()) as TResponse;
+  if (!res.ok || !data.success) {
+    throw new ApiRequestError(
+      data.error || "Upload failed. Please try again.",
       res.status,
       data.fieldErrors || data.errors
     );
@@ -557,6 +845,180 @@ export async function fetchCreatorPublicShowcase(
     "GET"
   );
   return res.data!;
+}
+
+// ============================================================
+// AGREEMENTS, PAYMENT SECURED, PROJECTS & VAULT DELIVERY
+// ============================================================
+
+export async function fetchProjectTerms(): Promise<TermsPayload> {
+  const res = await requestJson<ApiResponse<TermsPayload>>(
+    "/api/projects/terms",
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function fetchConversationAgreement(
+  conversationId: string
+): Promise<ChatAgreementSummary | null> {
+  const res = await requestJson<ApiResponse<ChatAgreementSummary | null>>(
+    `/api/agreements/conversation/${conversationId}`,
+    "GET"
+  );
+  return res.data ?? null;
+}
+
+export async function createWorkOnAgreement(payload: {
+  conversationId: string;
+  title: string;
+  deliverables: string;
+  acceptanceCriteria?: string;
+  agreedAmountInr: number;
+  deadline: string;
+  revisionsIncluded: number;
+  acceptedTerms: true;
+}): Promise<ChatAgreementSummary> {
+  const res = await requestJson<ApiResponse<ChatAgreementSummary>>(
+    "/api/agreements",
+    "POST",
+    payload
+  );
+  return res.data!;
+}
+
+export async function creatorAcceptWorkStart(
+  agreementId: string
+): Promise<{ agreement: ChatAgreementSummary; project: ConversationProjectSummary }> {
+  const res = await requestJson<
+    ApiResponse<{
+      agreement: ChatAgreementSummary;
+      project: ConversationProjectSummary;
+    }>
+  >(`/api/agreements/${agreementId}/creator-accept`, "POST", {
+    acceptedTerms: true,
+  });
+  return res.data!;
+}
+
+export async function cancelAgreementById(agreementId: string, reason: string) {
+  const res = await requestJson<ApiResponse<ChatAgreementSummary>>(
+    `/api/agreements/${agreementId}/cancel`,
+    "POST",
+    { reason }
+  );
+  return res.data!;
+}
+
+export async function createPaymentOrder(
+  agreementId: string
+): Promise<PaymentOrderPayload> {
+  const res = await requestJson<ApiResponse<PaymentOrderPayload>>(
+    "/api/payments/create-order",
+    "POST",
+    { agreementId }
+  );
+  return res.data!;
+}
+
+export async function verifyRazorpayPayment(payload: {
+  agreementId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}) {
+  return requestJson<ApiResponse>("/api/payments/verify", "POST", payload);
+}
+
+export async function completeDemoPayment(agreementId: string) {
+  return requestJson<ApiResponse>("/api/payments/demo-complete", "POST", {
+    agreementId,
+  });
+}
+
+export async function fetchProjects(): Promise<ProjectDetailItem[]> {
+  const res = await requestJson<ApiResponse<ProjectDetailItem[]>>(
+    "/api/projects",
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function fetchProjectById(projectId: string): Promise<ProjectDetailItem> {
+  const res = await requestJson<ApiResponse<ProjectDetailItem>>(
+    `/api/projects/${projectId}`,
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function submitProjectDeliverable(
+  projectId: string,
+  payload: {
+    deliveryNote: string;
+    links: Array<{ label: string; url: string }>;
+    files: File[];
+  }
+): Promise<ProjectDeliverableItem> {
+  const fd = new FormData();
+  fd.append("deliveryNote", payload.deliveryNote);
+  fd.append("links", JSON.stringify(payload.links));
+  for (const file of payload.files) {
+    fd.append("files", file);
+  }
+  const res = await requestFormData<ApiResponse<ProjectDeliverableItem>>(
+    `/api/projects/${projectId}/deliver`,
+    fd
+  );
+  return res.data!;
+}
+
+export async function openProtectedReviewViewer(
+  deliverableId: string
+): Promise<ProtectedReviewViewerPayload> {
+  const res = await requestJson<ApiResponse<ProtectedReviewViewerPayload>>(
+    `/api/projects/review/${deliverableId}`,
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function renewDeliverableReviewWindow(projectId: string) {
+  return requestJson<ApiResponse<{ reviewExpiresAt: string }>>(
+    `/api/projects/${projectId}/renew-review`,
+    "POST",
+    {}
+  );
+}
+
+export async function requestProjectRevision(
+  projectId: string,
+  instructions: string
+) {
+  return requestJson<ApiResponse>(
+    `/api/projects/${projectId}/request-revision`,
+    "POST",
+    { instructions }
+  );
+}
+
+export async function approveProjectDelivery(
+  projectId: string,
+  feedback?: string
+) {
+  return requestJson<
+    ApiResponse<{ approvalProofHash: string; clearanceEndsAt: string }>
+  >(`/api/projects/${projectId}/approve`, "POST", {
+    confirmed: true,
+    feedback: feedback || "",
+  });
+}
+
+export async function raiseProjectDispute(
+  projectId: string,
+  payload: { reason: string; evidenceNotes: string }
+) {
+  return requestJson<ApiResponse>(`/api/projects/${projectId}/dispute`, "POST", payload);
 }
 
 export async function fetchCommunityStats(): Promise<CommunityStats | null> {

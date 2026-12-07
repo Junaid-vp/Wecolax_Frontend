@@ -181,12 +181,36 @@ export function useRealtimeChatSync(enabled: boolean) {
       void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY });
     };
 
+    const onWorkflowStateUpdated = (payload: {
+      conversationId?: string;
+      projectId?: string;
+    }) => {
+      void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["projects"] });
+      if (payload?.conversationId) {
+        void queryClient.invalidateQueries({
+          queryKey: conversationMessagesKey(payload.conversationId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["conversation-agreement", payload.conversationId],
+        });
+      }
+      if (payload?.projectId) {
+        void queryClient.invalidateQueries({
+          queryKey: ["project-detail", payload.projectId],
+        });
+      }
+    };
+
     socket.on("presence:update", onPresenceUpdate);
     socket.on("typing:update", onTypingUpdate);
     socket.on("message:new", onMessageNew);
     socket.on("request:new", onRequestNew);
     socket.on("request:updated", onRequestUpdated);
     socket.on("messages:read", onMessagesRead);
+    socket.on("agreement:updated", onWorkflowStateUpdated);
+    socket.on("payment:updated", onWorkflowStateUpdated);
+    socket.on("project:updated", onWorkflowStateUpdated);
 
     return () => {
       socket.off("presence:update", onPresenceUpdate);
@@ -195,6 +219,9 @@ export function useRealtimeChatSync(enabled: boolean) {
       socket.off("request:new", onRequestNew);
       socket.off("request:updated", onRequestUpdated);
       socket.off("messages:read", onMessagesRead);
+      socket.off("agreement:updated", onWorkflowStateUpdated);
+      socket.off("payment:updated", onWorkflowStateUpdated);
+      socket.off("project:updated", onWorkflowStateUpdated);
     };
   }, [enabled, queryClient, setPresence, setTyping]);
 }
