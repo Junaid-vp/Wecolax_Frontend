@@ -32,7 +32,12 @@ export function JoinFlipContainer({
     setTimeout(() => {
       setActiveJoinType(newType);
       setRoleFlipping(false);
-      window.history.pushState(null, "", `/join/${newType}`);
+      const basePath = `/join/${newType}`;
+      window.history.pushState(
+        null,
+        "",
+        mode === "login" ? `${basePath}?mode=login` : basePath
+      );
     }, 200);
   };
 
@@ -72,32 +77,30 @@ export function JoinFlipContainer({
       </div>
 
       {/* Role Switcher (Business | Creator) */}
-      {!isLoginFlipped && (
-        <div className="flex bg-muted/50 p-1 rounded-lg w-full max-w-sm mx-auto mb-2 sm:mb-4 border border-border/50 relative z-10">
-          <button
-            type="button"
-            onClick={() => switchRole("business")}
-            className={`flex-1 text-center py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${
-              activeJoinType === "business"
-                ? "bg-background shadow-sm text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Business
-          </button>
-          <button
-            type="button"
-            onClick={() => switchRole("creator")}
-            className={`flex-1 text-center py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${
-              activeJoinType === "creator"
-                ? "bg-background shadow-sm text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Creator
-          </button>
-        </div>
-      )}
+      <div className="flex bg-muted/50 p-1 rounded-lg w-full max-w-sm mx-auto mb-2 sm:mb-4 border border-border/50 relative z-10">
+        <button
+          type="button"
+          onClick={() => switchRole("business")}
+          className={`flex-1 text-center py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${
+            activeJoinType === "business"
+              ? "bg-background shadow-sm text-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Business
+        </button>
+        <button
+          type="button"
+          onClick={() => switchRole("creator")}
+          className={`flex-1 text-center py-2 text-sm font-medium rounded-md transition-all cursor-pointer ${
+            activeJoinType === "creator"
+              ? "bg-background shadow-sm text-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Creator
+        </button>
+      </div>
 
       {/* 3D Flip Container: Front = Registration, Back = Role Login */}
       <div className="relative w-full" style={{ perspective: "1500px" }}>
@@ -135,11 +138,17 @@ export function JoinFlipContainer({
               transform: "rotateY(180deg)",
             }}
           >
-            <LoginForm
-              embedded
-              role={activeJoinType}
-              onSwitchToRegister={() => switchMode("register")}
-            />
+            <div
+              className={`transition-all duration-200 ${
+                roleFlipping ? "opacity-0 scale-[0.98]" : "opacity-100 scale-100"
+              }`}
+            >
+              <LoginForm
+                embedded
+                role={activeJoinType}
+                onSwitchToRegister={() => switchMode("register")}
+              />
+            </div>
           </div>
         </div>
       </div>
