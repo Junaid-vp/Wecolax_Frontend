@@ -280,7 +280,7 @@ export function CreatorDiscoverView() {
         open={Boolean(selectedReq)}
         onOpenChange={(val) => !val && setSelectedReq(null)}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-lg p-6">
           <DialogHeader>
             <DialogTitle>Send Work Request</DialogTitle>
             <DialogDescription>

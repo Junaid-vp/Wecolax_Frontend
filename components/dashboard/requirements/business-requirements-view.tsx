@@ -276,7 +276,7 @@ export function BusinessRequirementsView() {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto p-6">
           <DialogHeader>
             <DialogTitle>
               {editing ? "Edit Work Requirement" : "Post Work Requirement"}
@@ -338,28 +338,30 @@ export function BusinessRequirementsView() {
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="req-desc">Description & Requirements *</Label>
-              <Textarea
-                id="req-desc"
-                value={form.description}
-                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                placeholder="Explain your brand, target audience, style, and expectations..."
-                className="mt-1.5 min-h-[96px]"
-                required
-              />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="req-desc">Description & Requirements *</Label>
+                <Textarea
+                  id="req-desc"
+                  value={form.description}
+                  onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Explain your brand, target audience, style, and expectations..."
+                  className="mt-1.5 min-h-[92px]"
+                  required
+                />
+              </div>
 
-            <div>
-              <Label htmlFor="req-deliv">Deliverables *</Label>
-              <Textarea
-                id="req-deliv"
-                value={form.deliverables}
-                onChange={(e) => setForm((p) => ({ ...p, deliverables: e.target.value }))}
-                placeholder="e.g. 5 edited 9:16 Reels (30-45s) + raw footage"
-                className="mt-1.5 min-h-[72px]"
-                required
-              />
+              <div>
+                <Label htmlFor="req-deliv">Deliverables *</Label>
+                <Textarea
+                  id="req-deliv"
+                  value={form.deliverables}
+                  onChange={(e) => setForm((p) => ({ ...p, deliverables: e.target.value }))}
+                  placeholder="e.g. 5 edited 9:16 Reels (30-45s) + raw footage"
+                  className="mt-1.5 min-h-[92px]"
+                  required
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
