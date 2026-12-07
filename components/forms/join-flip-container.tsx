@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Script from "next/script";
 import { BusinessForm } from "@/components/forms/business-form";
 import { CreatorForm } from "@/components/forms/creator-form";
 import { LoginForm } from "@/components/auth/login-form";
@@ -56,6 +57,10 @@ export function JoinFlipContainer({
 
   return (
     <div className="w-full max-w-xl mx-auto flex flex-col items-center">
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        strategy="afterInteractive"
+      />
       {/* Title */}
       <div className="text-center mb-1 min-h-[3.5rem]">
         <h1 className="font-heading font-700 text-2xl sm:text-3xl tracking-tight mb-1">

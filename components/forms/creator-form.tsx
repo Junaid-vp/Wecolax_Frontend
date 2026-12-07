@@ -17,9 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OtpInput } from "@/components/forms/otp-input";
 import { LocationPicker } from "@/components/forms/location-picker";
+import { TurnstileBox } from "@/components/forms/turnstile-box";
 import { toast } from "sonner";
 import { ChevronRight, ChevronLeft, Loader2 } from "lucide-react";
-import { Turnstile } from "@marsidev/react-turnstile";
 
 const STEP_CAPTIONS = {
   1: { title: "Welcome to WeColax", subtitle: "We're thrilled to have you. Let's start with your basic details." },
@@ -347,12 +347,7 @@ export function CreatorForm({ onSwitchToLogin }: { onSwitchToLogin?: () => void 
                   {errors.feedback && <p className="text-xs text-destructive mt-1">{errors.feedback[0]}</p>}
                 </div>
                 
-                <div className="flex justify-center mt-6">
-                  <Turnstile 
-                    siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!} 
-                    onSuccess={(token) => setTurnstileToken(token)}
-                  />
-                </div>
+                <TurnstileBox onVerify={setTurnstileToken} />
               </div>
             )}
 
