@@ -1,9 +1,9 @@
 import {
   Briefcase,
   Building2,
+  ClipboardList,
   Compass,
   LayoutGrid,
-  Megaphone,
   MessageSquare,
   UserCircle2,
   Users,
@@ -22,15 +22,15 @@ export interface DockTabItem {
 export const DOCK_TABS_BY_ROLE: Record<UserRole, DockTabItem[]> = {
   business: [
     { id: "home", label: "Home", icon: LayoutGrid },
-    { id: "campaigns", label: "Campaigns", icon: Megaphone },
-    { id: "creators", label: "Creators", icon: Users },
+    { id: "requirements", label: "Requirements", icon: ClipboardList },
+    { id: "professionals", label: "Professionals", icon: Users },
     { id: "messages", label: "Messages", icon: MessageSquare },
     { id: "profile", label: "Profile", icon: Building2 },
   ],
   creator: [
     { id: "home", label: "Home", icon: LayoutGrid },
     { id: "discover", label: "Discover", icon: Compass },
-    { id: "bookings", label: "Bookings", icon: Briefcase },
+    { id: "projects", label: "Projects", icon: Briefcase },
     { id: "earnings", label: "Earnings", icon: Wallet },
     { id: "profile", label: "Profile", icon: UserCircle2 },
   ],

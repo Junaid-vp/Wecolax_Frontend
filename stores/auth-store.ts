@@ -3,10 +3,10 @@ import type { UserRole } from "@/lib/api";
 
 export type DockTabId =
   | "home"
-  | "campaigns"
-  | "creators"
+  | "requirements"
+  | "professionals"
   | "discover"
-  | "bookings"
+  | "projects"
   | "messages"
   | "earnings"
   | "profile";
