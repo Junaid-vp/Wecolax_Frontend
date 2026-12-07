@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { UserRole } from "@/lib/api";
 import { useCurrentUserQuery } from "@/hooks/use-auth";
+import { useRealtimeChatSync } from "@/hooks/use-chat";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { CurvedDock } from "@/components/dashboard/curved-dock";
 
@@ -16,6 +17,9 @@ interface DashboardShellProps {
 export function DashboardShell({ expectedRole, children }: DashboardShellProps) {
   const router = useRouter();
   const { data: user, isLoading } = useCurrentUserQuery();
+  const isAuthorized = Boolean(user && user.role === expectedRole);
+
+  useRealtimeChatSync(isAuthorized);
 
   useEffect(() => {
     if (isLoading) return;

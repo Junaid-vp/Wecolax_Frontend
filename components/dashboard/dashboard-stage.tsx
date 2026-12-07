@@ -6,6 +6,9 @@ import { useAuthStore } from "@/stores/auth-store";
 import { DOCK_TABS_BY_ROLE } from "@/components/dashboard/dock-config";
 import { BusinessProfileView } from "@/components/dashboard/profile/business-profile-view";
 import { CreatorProfileView } from "@/components/dashboard/profile/creator-profile-view";
+import { BusinessRequirementsView } from "@/components/dashboard/requirements/business-requirements-view";
+import { CreatorDiscoverView } from "@/components/dashboard/discover/creator-discover-view";
+import { MessagesView } from "@/components/dashboard/chat/messages-view";
 
 export function DashboardStage({ role }: { role: UserRole }) {
   const { data: user } = useCurrentUserQuery();
@@ -35,6 +38,12 @@ export function DashboardStage({ role }: { role: UserRole }) {
         ) : (
           <CreatorProfileView />
         )
+      ) : currentTab.id === "requirements" && role === "business" ? (
+        <BusinessRequirementsView />
+      ) : currentTab.id === "discover" && role === "creator" ? (
+        <CreatorDiscoverView />
+      ) : currentTab.id === "messages" ? (
+        <MessagesView role={role} />
       ) : (
         <div className="rounded-3xl border border-dashed border-border/80 bg-card/50 backdrop-blur-sm min-h-[52dvh] flex flex-col items-center justify-center p-8 text-center">
           <div className="w-12 h-12 rounded-2xl border border-border bg-background flex items-center justify-center mb-4 shadow-sm">

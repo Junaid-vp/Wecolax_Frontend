@@ -8,6 +8,8 @@ import {
   verifyLoginOtp,
 } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
+import { disconnectChatSocket } from "@/lib/socket";
+import { useChatStore } from "@/stores/chat-store";
 
 export const AUTH_ME_QUERY_KEY = ["auth-me"] as const;
 
@@ -41,13 +43,16 @@ export function useLogoutMutation() {
   const queryClient = useQueryClient();
   const setActiveDockTab = useAuthStore((state) => state.setActiveDockTab);
   const resetLoginState = useAuthStore((state) => state.resetLoginState);
+  const resetChatStore = useChatStore((state) => state.resetChatStore);
 
   return useMutation({
     mutationFn: logoutUser,
     onSuccess: () => {
+      disconnectChatSocket();
       queryClient.setQueryData(AUTH_ME_QUERY_KEY, null);
       setActiveDockTab("home");
       resetLoginState();
+      resetChatStore();
     },
   });
 }

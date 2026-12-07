@@ -18,6 +18,144 @@ export interface AuthUser {
   country: string;
 }
 
+export type BudgetType = "FIXED" | "HOURLY" | "NEGOTIABLE";
+export type RequirementStatus =
+  | "DRAFT"
+  | "OPEN"
+  | "PAUSED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CLOSED";
+export type RequestStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+
+export interface RequirementItem {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  businessId: string;
+  title: string;
+  description: string;
+  category: string;
+  skills: string[];
+  deliverables: string;
+  budget: string;
+  budgetType: BudgetType;
+  maxRevisions: number;
+  deadline: string | null;
+  experienceLevel: ExperienceLevel | null;
+  status: RequirementStatus;
+  _count?: { workRequests: number };
+}
+
+export interface DiscoverRequirementItem {
+  id: string;
+  createdAt: string;
+  title: string;
+  description: string;
+  category: string;
+  skills: string[];
+  deliverables: string;
+  budget: string;
+  budgetType: BudgetType;
+  maxRevisions: number;
+  deadline: string | null;
+  experienceLevel: ExperienceLevel | null;
+  status: RequirementStatus;
+  business: {
+    id: string;
+    businessName: string;
+    logoUrl: string | null;
+    tagline: string | null;
+    city: string;
+    country: string;
+    status: string;
+  };
+  requestCount: number;
+  myRequest: {
+    id: string;
+    status: RequestStatus;
+    conversationId: string | null;
+  } | null;
+}
+
+export interface WorkRequestItem {
+  id: string;
+  createdAt: string;
+  requirementId: string;
+  creatorId: string;
+  proposalMessage: string;
+  proposedPrice: string;
+  deliveryTimeline: string;
+  revisionsIncluded: number;
+  status: RequestStatus;
+}
+
+export interface ChatMessage {
+  id: string;
+  createdAt: string;
+  conversationId: string;
+  senderRole: UserRole;
+  senderId: string;
+  content: string;
+  attachmentUrl: string | null;
+  attachmentType: string | null;
+  readAt: string | null;
+}
+
+export interface ChatConversation {
+  id: string;
+  status: RequestStatus;
+  lastMessageAt: string;
+  createdAt: string;
+  requirement: {
+    id: string;
+    title: string;
+    category: string;
+    budget: string;
+    budgetType: BudgetType;
+    maxRevisions: number;
+    status: RequirementStatus;
+  };
+  workRequest: WorkRequestItem;
+  counterpart: {
+    id: string;
+    role: UserRole;
+    name: string;
+    subtitle: string;
+    avatarUrl: string | null;
+    city: string;
+    country: string;
+    online: boolean;
+    lastSeenAt: string | null;
+  };
+  lastMessage: ChatMessage | null;
+  unreadCount: number;
+}
+
+export interface ConversationDetail {
+  id: string;
+  status: RequestStatus;
+  businessId: string;
+  creatorId: string;
+  requirement: {
+    id: string;
+    title: string;
+    category: string;
+    deliverables: string;
+    budget: string;
+    budgetType: BudgetType;
+    maxRevisions: number;
+    status: RequirementStatus;
+  };
+  workRequest: WorkRequestItem;
+  messages: ChatMessage[];
+}
+
+export type CreatorPublicShowcase = Omit<
+  CreatorProfile,
+  "whatsapp" | "email" | "completionPercentage" | "missingFields" | "createdAt"
+>;
+
 export interface PortfolioItem {
   id: string;
   createdAt: string;
@@ -284,6 +422,141 @@ export async function updatePortfolioItem(
 
 export async function deletePortfolioItem(id: string) {
   return requestJson<ApiResponse>(`/api/creator/portfolio/${id}`, "DELETE");
+}
+
+// ============================================================
+// REQUIREMENTS & WORK REQUESTS
+// ============================================================
+
+export async function createRequirement(payload: Record<string, unknown>) {
+  const res = await requestJson<ApiResponse<RequirementItem>>(
+    "/api/requirements",
+    "POST",
+    payload
+  );
+  return res.data!;
+}
+
+export async function fetchMyRequirements(): Promise<RequirementItem[]> {
+  const res = await requestJson<ApiResponse<RequirementItem[]>>(
+    "/api/requirements/mine",
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function updateRequirement(
+  id: string,
+  payload: Record<string, unknown>
+): Promise<RequirementItem> {
+  const res = await requestJson<ApiResponse<RequirementItem>>(
+    `/api/requirements/${id}`,
+    "PATCH",
+    payload
+  );
+  return res.data!;
+}
+
+export async function discoverRequirements(filters?: {
+  q?: string;
+  category?: string;
+  experienceLevel?: string;
+}): Promise<DiscoverRequirementItem[]> {
+  const params = new URLSearchParams();
+  if (filters?.q) params.set("q", filters.q);
+  if (filters?.category && filters.category !== "ALL") {
+    params.set("category", filters.category);
+  }
+  if (filters?.experienceLevel && filters.experienceLevel !== "ALL") {
+    params.set("experienceLevel", filters.experienceLevel);
+  }
+  const qs = params.toString();
+  const res = await requestJson<ApiResponse<DiscoverRequirementItem[]>>(
+    `/api/requirements/discover${qs ? `?${qs}` : ""}`,
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function submitWorkRequest(
+  requirementId: string,
+  payload: {
+    proposalMessage: string;
+    proposedPrice: string;
+    deliveryTimeline: string;
+  }
+) {
+  const res = await requestJson<
+    ApiResponse<{ workRequest: WorkRequestItem; conversationId: string }>
+  >(`/api/requirements/${requirementId}/request`, "POST", payload);
+  return res.data!;
+}
+
+// ============================================================
+// CHAT & REQUEST ACCEPTANCE
+// ============================================================
+
+export async function fetchConversations(): Promise<ChatConversation[]> {
+  const res = await requestJson<ApiResponse<ChatConversation[]>>(
+    "/api/chat/conversations",
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function fetchConversationMessages(
+  conversationId: string
+): Promise<ConversationDetail> {
+  const res = await requestJson<ApiResponse<ConversationDetail>>(
+    `/api/chat/conversations/${conversationId}/messages`,
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function respondToWorkRequest(
+  conversationId: string,
+  action: "ACCEPT" | "REJECT"
+) {
+  return requestJson<ApiResponse>(
+    `/api/chat/conversations/${conversationId}/respond`,
+    "POST",
+    { action }
+  );
+}
+
+export async function sendChatMessage(
+  conversationId: string,
+  payload: {
+    content?: string;
+    attachmentUrl?: string;
+    attachmentType?: string;
+  }
+): Promise<ChatMessage> {
+  const res = await requestJson<ApiResponse<ChatMessage>>(
+    `/api/chat/conversations/${conversationId}/messages`,
+    "POST",
+    payload
+  );
+  return res.data!;
+}
+
+export async function markConversationRead(conversationId: string) {
+  return requestJson<ApiResponse>(
+    `/api/chat/conversations/${conversationId}/read`,
+    "POST",
+    {}
+  );
+}
+
+export async function fetchCreatorPublicShowcase(
+  creatorId: string
+): Promise<CreatorPublicShowcase> {
+  const res = await requestJson<ApiResponse<CreatorPublicShowcase>>(
+    `/api/chat/creators/${creatorId}/public`,
+    "GET"
+  );
+  return res.data!;
 }
 
 export async function fetchCommunityStats(): Promise<CommunityStats | null> {

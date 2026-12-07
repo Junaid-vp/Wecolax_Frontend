@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import type { UserRole } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
+import { useConversationsQuery } from "@/hooks/use-chat";
 import { DOCK_TABS_BY_ROLE } from "@/components/dashboard/dock-config";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,11 @@ export function CurvedDock({ role }: { role: UserRole }) {
   const activeDockTab = useAuthStore((state) => state.activeDockTab);
   const setActiveDockTab = useAuthStore((state) => state.setActiveDockTab);
   const prefersReducedMotion = useReducedMotion();
+  const { data: conversations = [] } = useConversationsQuery(true);
+  const totalUnreadOrPending = conversations.reduce(
+    (sum, c) => sum + c.unreadCount + (role === "business" && c.status === "PENDING" ? 1 : 0),
+    0
+  );
 
   const tabs = DOCK_TABS_BY_ROLE[role];
   const resolvedActive = tabs.some((t) => t.id === activeDockTab)
@@ -97,6 +103,12 @@ export function CurvedDock({ role }: { role: UserRole }) {
                   isActive && "stroke-[2.25]"
                 )}
               />
+
+              {tab.id === "messages" && totalUnreadOrPending > 0 && (
+                <span className="absolute top-1.5 right-2 z-20 min-w-[16px] h-4 px-1 rounded-full bg-foreground text-background text-[10px] font-bold flex items-center justify-center">
+                  {totalUnreadOrPending > 9 ? "9+" : totalUnreadOrPending}
+                </span>
+              )}
 
               {/* Mobile compact label */}
               <span className="relative z-10 mt-1 text-[10px] font-medium leading-none md:hidden truncate max-w-[60px]">

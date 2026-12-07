@@ -7,7 +7,6 @@ import {
   MessageSquare,
   UserCircle2,
   Users,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/lib/api";
@@ -31,7 +30,7 @@ export const DOCK_TABS_BY_ROLE: Record<UserRole, DockTabItem[]> = {
     { id: "home", label: "Home", icon: LayoutGrid },
     { id: "discover", label: "Discover", icon: Compass },
     { id: "projects", label: "Projects", icon: Briefcase },
-    { id: "earnings", label: "Earnings", icon: Wallet },
+    { id: "messages", label: "Messages", icon: MessageSquare },
     { id: "profile", label: "Profile", icon: UserCircle2 },
   ],
 };
