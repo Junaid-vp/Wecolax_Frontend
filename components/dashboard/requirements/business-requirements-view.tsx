@@ -122,10 +122,15 @@ export function BusinessRequirementsView() {
       }
       setOpen(false);
     } catch (err) {
+      const firstFieldError =
+        err instanceof ApiRequestError && err.fieldErrors
+          ? Object.values(err.fieldErrors).flat()[0]
+          : undefined;
       toast.error(
-        err instanceof ApiRequestError
-          ? err.message
-          : "Could not save requirement."
+        firstFieldError ||
+          (err instanceof ApiRequestError
+            ? err.message
+            : "Could not save requirement.")
       );
     }
   };

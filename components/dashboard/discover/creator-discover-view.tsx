@@ -96,10 +96,15 @@ export function CreatorDiscoverView() {
         setSelectedReq(null);
         return;
       }
+      const firstFieldError =
+        err instanceof ApiRequestError && err.fieldErrors
+          ? Object.values(err.fieldErrors).flat()[0]
+          : undefined;
       toast.error(
-        err instanceof ApiRequestError
-          ? err.message
-          : "Could not send work request."
+        firstFieldError ||
+          (err instanceof ApiRequestError
+            ? err.message
+            : "Could not send work request.")
       );
     }
   };
