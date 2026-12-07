@@ -153,10 +153,10 @@ export function CreatorPublicPreview({
                       <img
                         src={item.imageUrl}
                         alt={item.title}
-                        className="w-full aspect-[16/9] object-cover border-b border-border"
+                        className="w-full h-28 object-cover border-b border-border"
                       />
                     )}
-                    <div className="p-3">
+                    <div className="p-2.5">
                       <p className="text-[11px] text-muted-foreground">
                         {item.category}
                       </p>

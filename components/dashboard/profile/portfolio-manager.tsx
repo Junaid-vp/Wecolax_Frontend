@@ -154,14 +154,14 @@ export function PortfolioManager({ items }: { items: PortfolioItem[] }) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {items.map((item) => (
             <div
               key={item.id}
-              className="rounded-xl border border-border bg-background overflow-hidden flex flex-col"
+              className="rounded-xl border border-border bg-background overflow-hidden flex flex-col max-w-sm w-full"
             >
               {item.imageUrl && (
-                <div className="aspect-[16/9] w-full bg-muted overflow-hidden border-b border-border/60">
+                <div className="h-36 w-full bg-muted overflow-hidden border-b border-border/60 shrink-0">
                   <img
                     src={item.imageUrl}
                     alt={item.title}
@@ -169,13 +169,13 @@ export function PortfolioManager({ items }: { items: PortfolioItem[] }) {
                   />
                 </div>
               )}
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-[11px] font-medium rounded-full border border-border bg-muted/60 px-2.5 py-0.5">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[10px] font-medium rounded-full border border-border bg-muted/60 px-2 py-0.5">
                       {item.category}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                       {item.isPublic ? (
                         <>
                           <Eye className="w-3 h-3" /> Public
@@ -187,43 +187,43 @@ export function PortfolioManager({ items }: { items: PortfolioItem[] }) {
                       )}
                     </span>
                   </div>
-                  <h3 className="font-heading font-600 text-base text-foreground">
+                  <h3 className="font-heading font-600 text-sm text-foreground line-clamp-1">
                     {item.title}
                   </h3>
                   {item.description && (
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                    <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                       {item.description}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-border/60 gap-2">
+                <div className="flex items-center justify-between pt-1.5 border-t border-border/60 gap-2">
                   {item.projectUrl ? (
                     <a
                       href={item.projectUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:underline"
                     >
-                      View Link <ExternalLink className="w-3 h-3" />
+                      View <ExternalLink className="w-3 h-3" />
                     </a>
                   ) : (
-                    <span className="text-xs text-muted-foreground">No external link</span>
+                    <span className="text-[11px] text-muted-foreground">No link</span>
                   )}
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5">
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       onClick={() => void handleTogglePublic(item)}
                       aria-label={item.isPublic ? "Hide project" : "Make project public"}
-                      className="min-w-[40px] min-h-[40px] cursor-pointer"
+                      className="w-8 h-8 cursor-pointer"
                     >
                       {item.isPublic ? (
-                        <EyeOff className="w-4 h-4" />
+                        <EyeOff className="w-3.5 h-3.5" />
                       ) : (
-                        <Eye className="w-4 h-4" />
+                        <Eye className="w-3.5 h-3.5" />
                       )}
                     </Button>
                     <Button
@@ -232,9 +232,9 @@ export function PortfolioManager({ items }: { items: PortfolioItem[] }) {
                       size="icon"
                       onClick={() => openEdit(item)}
                       aria-label="Edit project"
-                      className="min-w-[40px] min-h-[40px] cursor-pointer"
+                      className="w-8 h-8 cursor-pointer"
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil className="w-3.5 h-3.5" />
                     </Button>
                     <Button
                       type="button"
@@ -243,9 +243,9 @@ export function PortfolioManager({ items }: { items: PortfolioItem[] }) {
                       onClick={() => void handleDelete(item.id)}
                       disabled={deleteMutation.isPending}
                       aria-label="Delete project"
-                      className="min-w-[40px] min-h-[40px] text-destructive hover:text-destructive cursor-pointer"
+                      className="w-8 h-8 text-destructive hover:text-destructive cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
                 </div>
