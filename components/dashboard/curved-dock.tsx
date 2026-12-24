@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { UserRole } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth-store";
 import { useConversationsQuery } from "@/hooks/use-chat";
+import { useMyWorkInvitesQuery } from "@/hooks/use-reviews";
 import { DOCK_TABS_BY_ROLE } from "@/components/dashboard/dock-config";
 import { cn } from "@/lib/utils";
 
@@ -12,10 +13,13 @@ export function CurvedDock({ role }: { role: UserRole }) {
   const setActiveDockTab = useAuthStore((state) => state.setActiveDockTab);
   const prefersReducedMotion = useReducedMotion();
   const { data: conversations = [] } = useConversationsQuery(true);
-  const totalUnreadOrPending = conversations.reduce(
-    (sum, c) => sum + c.unreadCount + (role === "business" && c.status === "PENDING" ? 1 : 0),
-    0
-  );
+  const { data: myInvites = [] } = useMyWorkInvitesQuery(role === "creator");
+  const totalUnreadOrPending =
+    conversations.reduce(
+      (sum, c) =>
+        sum + c.unreadCount + (role === "business" && c.status === "PENDING" ? 1 : 0),
+      0
+    ) + (role === "creator" ? myInvites.length : 0);
 
   const tabs = DOCK_TABS_BY_ROLE[role];
   const resolvedActive = tabs.some((t) => t.id === activeDockTab)

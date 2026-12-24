@@ -4,10 +4,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   discoverProfessionals,
   fetchCreatorReviews,
+  fetchMyWorkInvites,
   inviteCreatorToRequirement,
   submitProjectReview,
 } from "@/lib/api";
 import { projectDetailKey, PROJECTS_QUERY_KEY } from "@/hooks/use-projects";
+
+export const MY_WORK_INVITES_QUERY_KEY = ["my-work-invites"] as const;
+
+export function useMyWorkInvitesQuery(enabled = true) {
+  return useQuery({
+    queryKey: MY_WORK_INVITES_QUERY_KEY,
+    queryFn: fetchMyWorkInvites,
+    enabled,
+  });
+}
 
 export function useProfessionalsQuery(filters: {
   q?: string;

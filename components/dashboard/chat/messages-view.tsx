@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Slash,
   Upload,
+  UserPlus,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -24,6 +25,7 @@ import {
   ApiRequestError,
   type ChatAgreementSummary,
   type ChatConversation,
+  type CreatorWorkInviteItem,
   type RequestStatus,
   type UserRole,
 } from "@/lib/api";
@@ -41,10 +43,14 @@ import {
   useCancelAgreementMutation,
   useConversationAgreementQuery,
 } from "@/hooks/use-projects";
+import { useSubmitWorkRequestMutation } from "@/hooks/use-requirements";
+import { useMyWorkInvitesQuery } from "@/hooks/use-reviews";
 import { useCurrentUserQuery } from "@/hooks/use-auth";
 import { useAuthStore } from "@/stores/auth-store";
 import { presenceKey, useChatStore } from "@/stores/chat-store";
 import { CreatorPublicPreview } from "@/components/dashboard/profile/creator-public-preview";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { ChatSystemCard } from "@/components/dashboard/chat/chat-system-card";
 import { SlashCommandMenu } from "@/components/dashboard/chat/slash-command-menu";
 import {
@@ -89,11 +95,19 @@ export function MessagesView({ role }: { role: UserRole }) {
   const { data: currentUser } = useCurrentUserQuery();
   const { data: conversations = [], isLoading: loadingList } =
     useConversationsQuery(true);
+  const { data: myInvites = [] } = useMyWorkInvitesQuery(role === "creator");
+  const submitInviteRequestMutation = useSubmitWorkRequestMutation();
 
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const setActiveConversationId = useChatStore((s) => s.setActiveConversationId);
   const presenceByUser = useChatStore((s) => s.presenceByUser);
   const typingByConversation = useChatStore((s) => s.typingByConversation);
+
+  const [selectedInviteId, setSelectedInviteId] = useState<string | null>(null);
+  const selectedInvite: CreatorWorkInviteItem | null =
+    role === "creator"
+      ? myInvites.find((inv) => inv.id === selectedInviteId) ?? null
+      : null;
 
   const activeConversation: ChatConversation | null =
     conversations.find((c) => c.id === activeConversationId) ?? null;
@@ -305,25 +319,81 @@ export function MessagesView({ role }: { role: UserRole }) {
 
   return (
     <div className="rounded-3xl border border-border bg-card overflow-hidden grid grid-cols-1 md:grid-cols-[320px_1fr] h-[calc(100dvh-14rem)] min-h-[480px] shadow-sm">
-      {/* Left Pane: Conversation List */}
+      {/* Left Pane: Conversation List & Brand Invitations */}
       <aside
         className={cn(
           "border-r border-border flex flex-col min-h-0",
-          activeConversationId ? "hidden md:flex" : "flex"
+          activeConversationId || selectedInvite ? "hidden md:flex" : "flex"
         )}
       >
         <div className="p-4 border-b border-border/70">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {role === "business" ? "Incoming Requests & Chats" : "Sent Requests & Chats"}
+            {role === "business" ? "Incoming Requests & Chats" : "Invitations & Chats"}
           </p>
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-border/50">
+          {role === "creator" && myInvites.length > 0 && (
+            <div className="bg-emerald-500/5 border-b border-emerald-500/20">
+              <div className="px-3.5 py-2 flex items-center justify-between text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Brand Invitations
+                </span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px]">
+                  {myInvites.length}
+                </span>
+              </div>
+              {myInvites.map((inv) => (
+                <button
+                  key={inv.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveConversationId(null);
+                    setSelectedInviteId(inv.id);
+                  }}
+                  className={cn(
+                    "w-full text-left px-3.5 py-3 flex items-start gap-3 transition-colors cursor-pointer hover:bg-emerald-500/10 border-t border-emerald-500/15",
+                    selectedInvite?.id === inv.id && "bg-emerald-500/15"
+                  )}
+                >
+                  {inv.business.logoUrl ? (
+                    <img
+                      src={inv.business.logoUrl}
+                      alt={inv.business.businessName}
+                      className="w-10 h-10 rounded-full object-cover border border-border shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-semibold shrink-0">
+                      {inv.business.businessName.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {inv.business.businessName}
+                      </p>
+                      <span className="text-[10px] font-medium rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 shrink-0">
+                        INVITED
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-medium text-foreground/80 truncate mt-0.5">
+                      {inv.requirement.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      {inv.message}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
           {loadingList ? (
             <div className="p-8 flex justify-center">
               <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             </div>
-          ) : conversations.length === 0 ? (
+          ) : conversations.length === 0 && myInvites.length === 0 ? (
             <div className="p-8 text-center text-xs text-muted-foreground">
               {role === "business"
                 ? "No creator requests yet. Post a work requirement to receive requests."
@@ -339,7 +409,10 @@ export function MessagesView({ role }: { role: UserRole }) {
                 <button
                   key={conv.id}
                   type="button"
-                  onClick={() => setActiveConversationId(conv.id)}
+                  onClick={() => {
+                    setSelectedInviteId(null);
+                    setActiveConversationId(conv.id);
+                  }}
                   className={cn(
                     "w-full text-left p-3.5 flex items-start gap-3 transition-colors cursor-pointer hover:bg-muted/50",
                     isSelected && "bg-muted/70"
@@ -402,14 +475,38 @@ export function MessagesView({ role }: { role: UserRole }) {
         </div>
       </aside>
 
-      {/* Right Pane: Active Thread */}
+      {/* Right Pane: Active Thread or Brand Invitation */}
       <div
         className={cn(
           "flex flex-col min-h-0",
-          !activeConversationId ? "hidden md:flex" : "flex"
+          !activeConversationId && !selectedInvite ? "hidden md:flex" : "flex"
         )}
       >
-        {!activeConversation ? (
+        {selectedInvite ? (
+          <InviteReplyPane
+            key={selectedInvite.id}
+            invite={selectedInvite}
+            isPending={submitInviteRequestMutation.isPending}
+            onBack={() => setSelectedInviteId(null)}
+            onSubmit={async (payload) => {
+              try {
+                const res = await submitInviteRequestMutation.mutateAsync({
+                  requirementId: selectedInvite.requirement.id,
+                  payload,
+                });
+                toast.success("Proposal sent in response to invitation!");
+                setSelectedInviteId(null);
+                setActiveConversationId(res.conversationId);
+              } catch (err) {
+                toast.error(
+                  err instanceof ApiRequestError
+                    ? err.message
+                    : "Could not send proposal."
+                );
+              }
+            }}
+          />
+        ) : !activeConversation ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
             <p className="font-heading font-600 text-base text-foreground">
               Select a conversation
@@ -981,6 +1078,143 @@ export function MessagesView({ role }: { role: UserRole }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function InviteReplyPane({
+  invite,
+  isPending,
+  onBack,
+  onSubmit,
+}: {
+  invite: CreatorWorkInviteItem;
+  isPending: boolean;
+  onBack: () => void;
+  onSubmit: (payload: {
+    proposalMessage: string;
+    proposedPrice: string;
+    deliveryTimeline: string;
+  }) => Promise<void>;
+}) {
+  const [proposalMessage, setProposalMessage] = useState(
+    `Thanks for the invitation! I'd love to work on "${invite.requirement.title}".`
+  );
+  const [proposedPrice, setProposedPrice] = useState(invite.requirement.budget);
+  const [deliveryTimeline, setDeliveryTimeline] = useState("5 days");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await onSubmit({
+      proposalMessage: proposalMessage.trim(),
+      proposedPrice: proposedPrice.trim(),
+      deliveryTimeline: deliveryTimeline.trim(),
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-full overflow-y-auto">
+      <div className="px-4 py-3 border-b border-border flex items-center gap-2.5 bg-background/60">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={onBack}
+          aria-label="Back to messages"
+          className="md:hidden w-9 h-9 shrink-0 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Button>
+        <div>
+          <p className="text-sm font-semibold text-foreground">
+            {invite.business.businessName}
+          </p>
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+            Direct Brand Invitation · {invite.business.city}, {invite.business.country}
+          </p>
+        </div>
+      </div>
+
+      <div className="p-5 space-y-5 max-w-2xl">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-1.5 text-xs">
+          <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+            Invitation Message from {invite.business.businessName}
+          </p>
+          <p className="text-foreground leading-relaxed">{invite.message}</p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-muted/30 p-4 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-heading font-600 text-base text-foreground">
+              {invite.requirement.title}
+            </h3>
+            <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px]">
+              {invite.requirement.category}
+            </span>
+          </div>
+          <p className="text-muted-foreground">{invite.requirement.description}</p>
+          <p className="text-muted-foreground">
+            <strong className="text-foreground">Deliverables:</strong>{" "}
+            {invite.requirement.deliverables}
+          </p>
+          <p className="text-muted-foreground">
+            <strong className="text-foreground">Budget:</strong>{" "}
+            {invite.requirement.budget} ({invite.requirement.budgetType}) ·{" "}
+            <strong className="text-foreground">
+              {invite.requirement.maxRevisions} revisions
+            </strong>
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="inv-reply-msg">Your Reply / Proposal *</Label>
+            <Textarea
+              id="inv-reply-msg"
+              value={proposalMessage}
+              onChange={(e) => setProposalMessage(e.target.value)}
+              className="mt-1.5 min-h-[90px]"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="inv-reply-price">Proposed Price *</Label>
+              <Input
+                id="inv-reply-price"
+                value={proposedPrice}
+                onChange={(e) => setProposedPrice(e.target.value)}
+                className="mt-1.5"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="inv-reply-time">Estimated Delivery *</Label>
+              <Input
+                id="inv-reply-time"
+                value={deliveryTimeline}
+                onChange={(e) => setDeliveryTimeline(e.target.value)}
+                className="mt-1.5"
+                required
+              />
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={isPending}
+            className="rounded-xl cursor-pointer"
+          >
+            {isPending ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Send className="w-4 h-4 mr-2" />
+            )}
+            Accept Invite &amp; Send Proposal
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

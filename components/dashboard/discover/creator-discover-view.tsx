@@ -26,6 +26,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 import { useChatStore } from "@/stores/chat-store";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   Dialog,
   DialogContent,
@@ -122,32 +123,30 @@ export function CreatorDiscoverView() {
             className="pl-9"
           />
         </div>
-        <select
+        <CustomSelect
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          aria-label="Filter by category"
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-        >
-          <option value="ALL">All Categories</option>
-          {BUSINESS_CONTENT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
-        <select
+          onValueChange={setCategory}
+          ariaLabel="Filter by category"
+          options={[
+            { value: "ALL", label: "All Categories" },
+            ...BUSINESS_CONTENT_TYPES.map((type) => ({
+              value: type,
+              label: type,
+            })),
+          ]}
+        />
+        <CustomSelect
           value={experienceLevel}
-          onChange={(e) => setExperienceLevel(e.target.value)}
-          aria-label="Filter by experience"
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-        >
-          <option value="ALL">All Experience Levels</option>
-          {EXPERIENCE_LEVEL_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+          onValueChange={setExperienceLevel}
+          ariaLabel="Filter by experience"
+          options={[
+            { value: "ALL", label: "All Experience Levels" },
+            ...EXPERIENCE_LEVEL_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: opt.label,
+            })),
+          ]}
+        />
       </div>
 
       {isLoading ? (

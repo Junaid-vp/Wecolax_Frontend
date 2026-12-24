@@ -32,6 +32,7 @@ import {
   useSubmitDeliverableMutation,
 } from "@/hooks/use-projects";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   Dialog,
   DialogContent,
@@ -971,18 +972,13 @@ function DisputeForm({
         <form onSubmit={handleSubmit} className="space-y-4 mt-2">
           <div>
             <Label htmlFor="disp-reason">Dispute Reason *</Label>
-            <select
+            <CustomSelect
               id="disp-reason"
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              className="mt-1.5 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-            >
-              {reasonOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setReason}
+              className="mt-1.5"
+              options={reasonOptions}
+            />
           </div>
 
           <div>

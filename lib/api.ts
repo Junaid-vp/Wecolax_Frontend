@@ -488,6 +488,31 @@ export interface ProfessionalDiscoveryItem {
   invitedRequirementIds: string[];
 }
 
+export interface CreatorWorkInviteItem {
+  id: string;
+  createdAt: string;
+  message: string;
+  business: {
+    id: string;
+    businessName: string;
+    logoUrl: string | null;
+    city: string;
+    country: string;
+  };
+  requirement: {
+    id: string;
+    title: string;
+    description: string;
+    category: string;
+    deliverables: string;
+    budget: string;
+    budgetType: BudgetType;
+    maxRevisions: number;
+    deadline: string | null;
+    status: RequirementStatus;
+  };
+}
+
 export interface PortfolioItem {
   id: string;
   createdAt: string;
@@ -1150,6 +1175,14 @@ export async function inviteCreatorToRequirement(payload: {
   message: string;
 }) {
   return requestJson<ApiResponse>("/api/professionals/invite", "POST", payload);
+}
+
+export async function fetchMyWorkInvites(): Promise<CreatorWorkInviteItem[]> {
+  const res = await requestJson<ApiResponse<CreatorWorkInviteItem[]>>(
+    "/api/professionals/my-invites",
+    "GET"
+  );
+  return res.data!;
 }
 
 export async function fetchCommunityStats(): Promise<CommunityStats | null> {

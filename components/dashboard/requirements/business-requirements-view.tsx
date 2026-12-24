@@ -31,6 +31,7 @@ import {
   useUpdateRequirementMutation,
 } from "@/hooks/use-requirements";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   Dialog,
   DialogContent,
@@ -307,39 +308,37 @@ export function BusinessRequirementsView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="req-cat">Category *</Label>
-                <select
+                <CustomSelect
                   id="req-cat"
                   value={form.category}
-                  onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                  className="mt-1.5 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                >
-                  {BUSINESS_CONTENT_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(val) => setForm((p) => ({ ...p, category: val }))}
+                  className="mt-1.5"
+                  options={BUSINESS_CONTENT_TYPES.map((type) => ({
+                    value: type,
+                    label: type,
+                  }))}
+                />
               </div>
               <div>
                 <Label htmlFor="req-exp">Experience Level</Label>
-                <select
+                <CustomSelect
                   id="req-exp"
-                  value={form.experienceLevel}
-                  onChange={(e) =>
+                  value={form.experienceLevel || "ANY"}
+                  onValueChange={(val) =>
                     setForm((p) => ({
                       ...p,
-                      experienceLevel: e.target.value as ExperienceLevel | "",
+                      experienceLevel: (val === "ANY" ? "" : val) as ExperienceLevel | "",
                     }))
                   }
-                  className="mt-1.5 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                >
-                  <option value="">Any level</option>
-                  {EXPERIENCE_LEVEL_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  className="mt-1.5"
+                  options={[
+                    { value: "ANY", label: "Any level" },
+                    ...EXPERIENCE_LEVEL_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                    })),
+                  ]}
+                />
               </div>
             </div>
 
@@ -383,18 +382,19 @@ export function BusinessRequirementsView() {
               </div>
               <div>
                 <Label htmlFor="req-btype">Budget Type</Label>
-                <select
+                <CustomSelect
                   id="req-btype"
                   value={form.budgetType}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, budgetType: e.target.value as BudgetType }))
+                  onValueChange={(val) =>
+                    setForm((p) => ({ ...p, budgetType: val as BudgetType }))
                   }
-                  className="mt-1.5 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-                >
-                  <option value="FIXED">Fixed</option>
-                  <option value="HOURLY">Hourly</option>
-                  <option value="NEGOTIABLE">Negotiable</option>
-                </select>
+                  className="mt-1.5"
+                  options={[
+                    { value: "FIXED", label: "Fixed" },
+                    { value: "HOURLY", label: "Hourly" },
+                    { value: "NEGOTIABLE", label: "Negotiable" },
+                  ]}
+                />
               </div>
               <div>
                 <Label htmlFor="req-rev">Revisions Included</Label>

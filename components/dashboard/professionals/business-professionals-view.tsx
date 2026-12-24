@@ -29,6 +29,7 @@ import {
 } from "@/hooks/use-reviews";
 import { CreatorPublicPreview } from "@/components/dashboard/profile/creator-public-preview";
 import { Button } from "@/components/ui/button";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   Dialog,
   DialogContent,
@@ -89,43 +90,41 @@ export function BusinessProfessionalsView() {
             className="pl-9"
           />
         </div>
-        <select
+        <CustomSelect
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          aria-label="Filter by category"
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-        >
-          <option value="ALL">All Categories</option>
-          {BUSINESS_CONTENT_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
-        <select
+          onValueChange={setCategory}
+          ariaLabel="Filter by category"
+          options={[
+            { value: "ALL", label: "All Categories" },
+            ...BUSINESS_CONTENT_TYPES.map((type) => ({
+              value: type,
+              label: type,
+            })),
+          ]}
+        />
+        <CustomSelect
           value={experienceLevel}
-          onChange={(e) => setExperienceLevel(e.target.value)}
-          aria-label="Filter by experience level"
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-        >
-          <option value="ALL">All Experience Levels</option>
-          {EXPERIENCE_LEVEL_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <select
+          onValueChange={setExperienceLevel}
+          ariaLabel="Filter by experience level"
+          options={[
+            { value: "ALL", label: "All Experience Levels" },
+            ...EXPERIENCE_LEVEL_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: opt.label,
+            })),
+          ]}
+        />
+        <CustomSelect
           value={availability}
-          onChange={(e) => setAvailability(e.target.value)}
-          aria-label="Filter by availability"
-          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-        >
-          <option value="ALL">Any Availability</option>
-          <option value="AVAILABLE">Available</option>
-          <option value="OPEN_TO_OFFERS">Open to offers</option>
-          <option value="BUSY">Busy</option>
-        </select>
+          onValueChange={setAvailability}
+          ariaLabel="Filter by availability"
+          options={[
+            { value: "ALL", label: "Any Availability" },
+            { value: "AVAILABLE", label: "Available" },
+            { value: "OPEN_TO_OFFERS", label: "Open to offers" },
+            { value: "BUSY", label: "Busy" },
+          ]}
+        />
       </div>
 
       {isLoading ? (
@@ -352,18 +351,16 @@ function InviteCreatorDialog({
           <form onSubmit={handleSubmit} className="space-y-4 mt-2">
             <div>
               <Label htmlFor="inv-req">Select Open Requirement *</Label>
-              <select
+              <CustomSelect
                 id="inv-req"
                 value={requirementId}
-                onChange={(e) => setRequirementId(e.target.value)}
-                className="mt-1.5 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
-              >
-                {availableReqs.map((req) => (
-                  <option key={req.id} value={req.id}>
-                    {req.title} ({req.budget})
-                  </option>
-                ))}
-              </select>
+                onValueChange={setRequirementId}
+                className="mt-1.5"
+                options={availableReqs.map((req) => ({
+                  value: req.id,
+                  label: `${req.title} (${req.budget})`,
+                }))}
+              />
             </div>
 
             <div>

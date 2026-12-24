@@ -204,6 +204,7 @@ export function useRealtimeChatSync(enabled: boolean) {
 
     const onInviteNew = () => {
       void queryClient.invalidateQueries({ queryKey: ["discover-requirements"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-work-invites"] });
     };
 
     socket.on("presence:update", onPresenceUpdate);

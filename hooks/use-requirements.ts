@@ -78,6 +78,7 @@ export function useSubmitWorkRequestMutation() {
       void queryClient.invalidateQueries({
         queryKey: [DISCOVER_REQUIREMENTS_QUERY_KEY[0]],
       });
+      void queryClient.invalidateQueries({ queryKey: ["my-work-invites"] });
       void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY });
     },
   });
