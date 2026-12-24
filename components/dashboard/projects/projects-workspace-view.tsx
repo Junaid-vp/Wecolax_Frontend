@@ -139,7 +139,8 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
         const canDispute =
           ["IN_PROGRESS", "SUBMITTED_FOR_REVIEW", "REVISION_REQUESTED"].includes(
             project.status
-          ) || clearanceActive;
+          ) ||
+          (role === "business" && Boolean(clearanceActive));
         const myExistingReview = (project.reviews ?? []).find(
           (r) => r.reviewerRole === role
         );
