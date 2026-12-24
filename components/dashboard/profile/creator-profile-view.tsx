@@ -21,6 +21,7 @@ import { ImageUpload } from "@/components/forms/image-upload";
 import { ProfileCompletionCard } from "@/components/dashboard/profile/profile-completion-card";
 import { PortfolioManager } from "@/components/dashboard/profile/portfolio-manager";
 import { CreatorPublicPreview } from "@/components/dashboard/profile/creator-public-preview";
+import { CreatorPayoutCard } from "@/components/dashboard/profile/creator-payout-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -548,6 +549,9 @@ function CreatorProfileForm({ profile }: { profile: CreatorProfile }) {
 
       {/* Portfolio Manager (Separate from Profile Form) */}
       <PortfolioManager items={profile.portfolioItems} />
+
+      {/* Razorpay Route Payout Onboarding */}
+      <CreatorPayoutCard />
 
       <CreatorPublicPreview
         profile={profile}

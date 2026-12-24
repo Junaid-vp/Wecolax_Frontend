@@ -1177,6 +1177,48 @@ export async function inviteCreatorToRequirement(payload: {
   return requestJson<ApiResponse>("/api/professionals/invite", "POST", payload);
 }
 
+export interface CreatorPayoutSummary {
+  payoutStatus: string;
+  razorpayAccountId: string | null;
+  payoutAccountHolderName: string | null;
+  payoutAccountLast4: string | null;
+  payoutIfsc: string | null;
+  payoutPanMasked: string | null;
+  payoutBankName: string | null;
+  payoutUpdatedAt: string | null;
+}
+
+export async function fetchCreatorPayoutSummary(): Promise<CreatorPayoutSummary> {
+  const res = await requestJson<ApiResponse<CreatorPayoutSummary>>(
+    "/api/payments/creator-payout",
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function setupCreatorPayoutAccount(payload: {
+  accountHolderName: string;
+  accountNumber: string;
+  ifscCode: string;
+  panNumber: string;
+  bankName?: string;
+}): Promise<CreatorPayoutSummary> {
+  const res = await requestJson<ApiResponse<CreatorPayoutSummary>>(
+    "/api/payments/creator-payout",
+    "POST",
+    payload
+  );
+  return res.data!;
+}
+
+export async function releaseProjectPayout(projectId: string) {
+  return requestJson<ApiResponse>(
+    `/api/projects/${projectId}/release-payout`,
+    "POST",
+    {}
+  );
+}
+
 export async function fetchMyWorkInvites(): Promise<CreatorWorkInviteItem[]> {
   const res = await requestJson<ApiResponse<CreatorWorkInviteItem[]>>(
     "/api/professionals/my-invites",

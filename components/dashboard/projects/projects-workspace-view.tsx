@@ -19,11 +19,16 @@ import {
 } from "lucide-react";
 import {
   API_BASE_URL,
+  ApiRequestError,
   type ProjectDetailItem,
   type ProjectStatus,
   type UserRole,
 } from "@/lib/api";
-import { useProjectsQuery } from "@/hooks/use-projects";
+import { toast } from "sonner";
+import {
+  useProjectsQuery,
+  useReleaseProjectPayoutMutation,
+} from "@/hooks/use-projects";
 import { useAuthStore } from "@/stores/auth-store";
 import { useChatStore } from "@/stores/chat-store";
 import { Button } from "@/components/ui/button";
@@ -233,6 +238,17 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
                     Leave Review
                   </Button>
                 )}
+
+                {role === "creator" &&
+                  project.status === "COMPLETED" &&
+                  paymentStatus === "RELEASE_PENDING" && (
+                    <ReleasePayoutButton
+                      projectId={project.id}
+                      conversationId={project.conversationId}
+                      clearanceEndsAt={project.agreement.payment?.clearanceEndsAt}
+                      clearanceActive={Boolean(clearanceActive)}
+                    />
+                  )}
               </div>
             </div>
 
@@ -539,5 +555,57 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
         />
       )}
     </div>
+  );
+}
+
+function ReleasePayoutButton({
+  projectId,
+  conversationId,
+  clearanceEndsAt,
+  clearanceActive,
+}: {
+  projectId: string;
+  conversationId: string;
+  clearanceEndsAt?: string | null;
+  clearanceActive: boolean;
+}) {
+  const releaseMutation = useReleaseProjectPayoutMutation(
+    projectId,
+    conversationId
+  );
+
+  const handleRelease = async () => {
+    try {
+      await releaseMutation.mutateAsync();
+      toast.success("Payout released to your linked bank account!");
+    } catch (err) {
+      toast.error(
+        err instanceof ApiRequestError
+          ? err.message
+          : "Could not release payout."
+      );
+    }
+  };
+
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      disabled={clearanceActive || releaseMutation.isPending}
+      onClick={handleRelease}
+      title={
+        clearanceActive && clearanceEndsAt
+          ? `Available after 48h clearance (${new Date(clearanceEndsAt).toLocaleString("en-IN")})`
+          : "Release held Razorpay Route payout to bank"
+      }
+      className="rounded-xl cursor-pointer"
+    >
+      {releaseMutation.isPending && (
+        <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+      )}
+      <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-emerald-500" />
+      {clearanceActive ? "48h Clearance Hold" : "Release Payout"}
+    </Button>
   );
 }

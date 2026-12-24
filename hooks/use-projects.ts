@@ -12,10 +12,13 @@ import {
   fetchProjectById,
   fetchProjects,
   fetchProjectTerms,
+  fetchCreatorPayoutSummary,
   openProtectedReviewViewer,
   raiseProjectDispute,
+  releaseProjectPayout,
   renewDeliverableReviewWindow,
   requestProjectRevision,
+  setupCreatorPayoutAccount,
   submitProjectDeliverable,
   verifyRazorpayPayment,
 } from "@/lib/api";
@@ -263,6 +266,44 @@ export function useRaiseDisputeMutation(projectId: string, conversationId?: stri
         });
         void queryClient.invalidateQueries({
           queryKey: conversationAgreementKey(conversationId),
+        });
+      }
+    },
+  });
+}
+
+export function useCreatorPayoutQuery(enabled = true) {
+  return useQuery({
+    queryKey: ["creator-payout"],
+    queryFn: fetchCreatorPayoutSummary,
+    enabled,
+  });
+}
+
+export function useSetupCreatorPayoutMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setupCreatorPayoutAccount,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["creator-payout"] });
+    },
+  });
+}
+
+export function useReleaseProjectPayoutMutation(
+  projectId: string,
+  conversationId?: string
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => releaseProjectPayout(projectId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: projectDetailKey(projectId) });
+      void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY });
+      if (conversationId) {
+        void queryClient.invalidateQueries({
+          queryKey: conversationMessagesKey(conversationId),
         });
       }
     },
