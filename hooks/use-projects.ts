@@ -13,6 +13,7 @@ import {
   fetchProjects,
   fetchProjectTerms,
   fetchCreatorPayoutSummary,
+  fetchDashboardSummary,
   openProtectedReviewViewer,
   raiseProjectDispute,
   releaseProjectPayout,
@@ -276,6 +277,14 @@ export function useCreatorPayoutQuery(enabled = true) {
   return useQuery({
     queryKey: ["creator-payout"],
     queryFn: fetchCreatorPayoutSummary,
+    enabled,
+  });
+}
+
+export function useDashboardSummaryQuery(enabled = true) {
+  return useQuery({
+    queryKey: ["dashboard-summary"],
+    queryFn: fetchDashboardSummary,
     enabled,
   });
 }

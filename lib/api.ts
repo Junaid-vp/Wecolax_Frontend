@@ -1211,6 +1211,69 @@ export async function setupCreatorPayoutAccount(payload: {
   return res.data!;
 }
 
+export interface DashboardLedgerItem {
+  id: string;
+  createdAt: string;
+  projectId: string | null;
+  title: string;
+  counterpartName: string;
+  amountPaise: number;
+  currency: string;
+  provider: string;
+  status: PaymentStatus;
+  paidAt: string | null;
+  clearanceEndsAt: string | null;
+  releasedAt: string | null;
+  refundedAt: string | null;
+  razorpayPaymentId: string | null;
+  razorpayTransferId: string | null;
+  razorpayRefundId: string | null;
+}
+
+export interface BusinessDashboardSummary {
+  role: "business";
+  stats: {
+    totalSpentPaise: number;
+    paymentSecuredPaise: number;
+    releasedPaise: number;
+    refundedPaise: number;
+    openRequirementsCount: number;
+    activeProjectsCount: number;
+    completedProjectsCount: number;
+    pendingRequestsCount: number;
+  };
+  ledger: DashboardLedgerItem[];
+}
+
+export interface CreatorDashboardSummary {
+  role: "creator";
+  stats: {
+    totalEarnedPaise: number;
+    pendingReleasePaise: number;
+    securedInProgressPaise: number;
+    activeProjectsCount: number;
+    completedProjectsCount: number;
+    pendingInvitesCount: number;
+    sentRequestsCount: number;
+    averageRating: number | null;
+    reviewCount: number;
+    payoutStatus: string;
+  };
+  ledger: DashboardLedgerItem[];
+}
+
+export type DashboardSummaryPayload =
+  | BusinessDashboardSummary
+  | CreatorDashboardSummary;
+
+export async function fetchDashboardSummary(): Promise<DashboardSummaryPayload> {
+  const res = await requestJson<ApiResponse<DashboardSummaryPayload>>(
+    "/api/projects/dashboard-summary",
+    "GET"
+  );
+  return res.data!;
+}
+
 export async function releaseProjectPayout(projectId: string) {
   return requestJson<ApiResponse>(
     `/api/projects/${projectId}/release-payout`,

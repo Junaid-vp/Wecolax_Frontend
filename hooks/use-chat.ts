@@ -187,6 +187,7 @@ export function useRealtimeChatSync(enabled: boolean) {
     }) => {
       void queryClient.invalidateQueries({ queryKey: CONVERSATIONS_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ["projects"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard-summary"] });
       if (payload?.conversationId) {
         void queryClient.invalidateQueries({
           queryKey: conversationMessagesKey(payload.conversationId),

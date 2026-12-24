@@ -11,6 +11,7 @@ import { CreatorDiscoverView } from "@/components/dashboard/discover/creator-dis
 import { MessagesView } from "@/components/dashboard/chat/messages-view";
 import { ProjectsWorkspaceView } from "@/components/dashboard/projects/projects-workspace-view";
 import { BusinessProfessionalsView } from "@/components/dashboard/professionals/business-professionals-view";
+import { DashboardHomeView } from "@/components/dashboard/home/dashboard-home-view";
 
 export function DashboardStage({ role }: { role: UserRole }) {
   const { data: user } = useCurrentUserQuery();
@@ -18,7 +19,6 @@ export function DashboardStage({ role }: { role: UserRole }) {
 
   const tabs = DOCK_TABS_BY_ROLE[role];
   const currentTab = tabs.find((t) => t.id === activeDockTab) ?? tabs[0];
-  const ActiveIcon = currentTab.icon;
 
   return (
     <section className="space-y-6">
@@ -34,7 +34,9 @@ export function DashboardStage({ role }: { role: UserRole }) {
         </div>
       </div>
 
-      {currentTab.id === "profile" ? (
+      {currentTab.id === "home" ? (
+        <DashboardHomeView role={role} />
+      ) : currentTab.id === "profile" ? (
         role === "business" ? (
           <BusinessProfileView />
         ) : (
@@ -48,22 +50,8 @@ export function DashboardStage({ role }: { role: UserRole }) {
         <CreatorDiscoverView />
       ) : currentTab.id === "projects" ? (
         <ProjectsWorkspaceView role={role} />
-      ) : currentTab.id === "messages" ? (
-        <MessagesView role={role} />
       ) : (
-        <div className="rounded-3xl border border-dashed border-border/80 bg-card/50 backdrop-blur-sm min-h-[52dvh] flex flex-col items-center justify-center p-8 text-center">
-          <div className="w-12 h-12 rounded-2xl border border-border bg-background flex items-center justify-center mb-4 shadow-sm">
-            <ActiveIcon className="w-5 h-5 text-foreground" />
-          </div>
-          <h2 className="font-heading font-600 text-lg text-foreground">
-            {currentTab.label} view ready
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-sm mt-1.5">
-            Dashboard shell is active. Content and data modules for{" "}
-            <span className="text-foreground font-medium">{currentTab.label}</span>{" "}
-            will be added in the next phase.
-          </p>
-        </div>
+        <MessagesView role={role} />
       )}
     </section>
   );
