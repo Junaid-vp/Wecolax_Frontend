@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 export function ChatSystemCard({
   msg,
   role,
+  counterpartName,
   agreement,
   onPayNow,
   onWorkStart,
@@ -30,6 +31,7 @@ export function ChatSystemCard({
 }: {
   msg: ChatMessage;
   role: UserRole;
+  counterpartName: string;
   agreement: ChatAgreementSummary | null;
   onPayNow: () => void;
   onWorkStart: () => void;
@@ -64,8 +66,24 @@ export function ChatSystemCard({
   const revUsed = agreement?.project?.revisionsUsed ?? 0;
   const revIncluded = agreement?.project?.revisionsIncluded ?? 0;
 
+  const isSystemSender = msg.senderRole === "system";
+  const isMine = !isSystemSender && msg.senderRole === role;
+  const actorLabel = isSystemSender
+    ? "WeColax System"
+    : isMine
+      ? `You · ${role === "business" ? "Business" : "Creator"}`
+      : `${counterpartName} · ${msg.senderRole === "business" ? "Business" : "Creator"}`;
+
   return (
-    <div className="my-2 flex justify-center">
+    <div
+      className={`my-2 flex ${
+        isSystemSender
+          ? "justify-center"
+          : isMine
+            ? "justify-end"
+            : "justify-start"
+      }`}
+    >
       <div
         className={`w-full max-w-lg rounded-2xl border p-3.5 text-xs space-y-2.5 shadow-sm ${
           isDispute
@@ -75,6 +93,26 @@ export function ChatSystemCard({
               : "border-border bg-muted/50"
         }`}
       >
+        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/50">
+          <span
+            className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+              isSystemSender
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : isMine
+                  ? "border-foreground/20 bg-foreground text-background"
+                  : "border-border bg-background text-foreground"
+            }`}
+          >
+            {actorLabel}
+          </span>
+          <span className="text-[10px] text-muted-foreground">
+            {new Date(msg.createdAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </span>
+        </div>
+
         <div className="flex items-start gap-2.5">
           <div className="w-7 h-7 rounded-lg border border-border bg-background flex items-center justify-center shrink-0">
             <Icon
@@ -90,12 +128,6 @@ export function ChatSystemCard({
           <div className="flex-1 min-w-0">
             <p className="font-medium text-foreground leading-relaxed">
               {msg.content}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-1">
-              {new Date(msg.createdAt).toLocaleString("en-IN", {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
             </p>
           </div>
         </div>

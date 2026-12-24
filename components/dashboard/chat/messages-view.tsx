@@ -801,6 +801,7 @@ export function MessagesView({ role }: { role: UserRole }) {
                         key={msg.id}
                         msg={msg}
                         role={role}
+                        counterpartName={activeConversation.counterpart.name}
                         agreement={currentAgreement}
                         onPayNow={() =>
                           currentAgreement &&
