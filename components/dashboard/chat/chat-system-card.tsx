@@ -67,7 +67,7 @@ export function ChatSystemCard({
   return (
     <div className="my-2 flex justify-center">
       <div
-        className={`w-full max-w-md rounded-2xl border p-3.5 text-xs space-y-2.5 shadow-sm ${
+        className={`w-full max-w-lg rounded-2xl border p-3.5 text-xs space-y-2.5 shadow-sm ${
           isDispute
             ? "border-destructive/40 bg-destructive/5"
             : isPayment || event === "PROJECT_APPROVED"
@@ -101,7 +101,7 @@ export function ChatSystemCard({
         </div>
 
         {/* Contextual CTA buttons synced to live workflow state */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
           {event === "AGREEMENT_BRAND_APPROVED" &&
             role === "business" &&
             agrStatus === "BRAND_APPROVED" && (
