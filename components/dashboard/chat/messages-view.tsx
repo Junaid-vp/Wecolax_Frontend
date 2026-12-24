@@ -880,6 +880,7 @@ export function MessagesView({ role }: { role: UserRole }) {
                     commands={availableSlashCommands}
                     query={text}
                     onSelect={triggerSlashCommand}
+                    onClose={() => setText("")}
                   />
                 )}
 
@@ -942,6 +943,12 @@ export function MessagesView({ role }: { role: UserRole }) {
                   <Input
                     value={text}
                     onChange={(e) => handleTyping(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" && text.startsWith("/")) {
+                        e.preventDefault();
+                        setText("");
+                      }
+                    }}
                     placeholder={
                       role === "business"
                         ? "Type a message or /work-on, /approve, /revision..."
