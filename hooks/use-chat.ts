@@ -202,6 +202,10 @@ export function useRealtimeChatSync(enabled: boolean) {
       }
     };
 
+    const onInviteNew = () => {
+      void queryClient.invalidateQueries({ queryKey: ["discover-requirements"] });
+    };
+
     socket.on("presence:update", onPresenceUpdate);
     socket.on("typing:update", onTypingUpdate);
     socket.on("message:new", onMessageNew);
@@ -211,6 +215,7 @@ export function useRealtimeChatSync(enabled: boolean) {
     socket.on("agreement:updated", onWorkflowStateUpdated);
     socket.on("payment:updated", onWorkflowStateUpdated);
     socket.on("project:updated", onWorkflowStateUpdated);
+    socket.on("invite:new", onInviteNew);
 
     return () => {
       socket.off("presence:update", onPresenceUpdate);
@@ -222,6 +227,7 @@ export function useRealtimeChatSync(enabled: boolean) {
       socket.off("agreement:updated", onWorkflowStateUpdated);
       socket.off("payment:updated", onWorkflowStateUpdated);
       socket.off("project:updated", onWorkflowStateUpdated);
+      socket.off("invite:new", onInviteNew);
     };
   }, [enabled, queryClient, setPresence, setTyping]);
 }

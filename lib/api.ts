@@ -71,6 +71,11 @@ export interface DiscoverRequirementItem {
     status: string;
   };
   requestCount: number;
+  myInvite?: {
+    id: string;
+    message: string;
+    createdAt: string;
+  } | null;
   myRequest: {
     id: string;
     status: RequestStatus;
@@ -379,6 +384,7 @@ export interface ProjectDetailItem {
   deliverables: ProjectDeliverableItem[];
   revisions: ProjectRevisionItem[];
   disputes: ProjectDisputeItem[];
+  reviews?: ProjectReviewItem[];
 }
 
 export interface ProtectedReviewViewerPayload {
@@ -420,7 +426,67 @@ export interface PaymentOrderPayload {
 export type CreatorPublicShowcase = Omit<
   CreatorProfile,
   "whatsapp" | "email" | "completionPercentage" | "missingFields" | "createdAt"
->;
+> & {
+  ratingStats?: CreatorRatingStats;
+};
+
+export interface PublicCreatorReview {
+  id: string;
+  createdAt: string;
+  rating: number;
+  qualityRating: number | null;
+  communicationRating: number | null;
+  timelinessRating: number | null;
+  comment: string;
+  projectTitle: string;
+  reviewerName: string;
+  reviewerLogoUrl: string | null;
+  reviewerCity: string;
+}
+
+export interface CreatorRatingStats {
+  averageRating: number | null;
+  reviewCount: number;
+  reviews: PublicCreatorReview[];
+}
+
+export interface ProjectReviewItem {
+  id: string;
+  createdAt: string;
+  projectId: string;
+  reviewerRole: UserRole;
+  reviewerId: string;
+  revieweeRole: UserRole;
+  revieweeId: string;
+  rating: number;
+  qualityRating: number | null;
+  communicationRating: number | null;
+  timelinessRating: number | null;
+  comment: string;
+}
+
+export interface ProfessionalDiscoveryItem {
+  id: string;
+  name: string;
+  fullName: string;
+  displayName: string | null;
+  headline: string | null;
+  about: string | null;
+  city: string;
+  state: string;
+  country: string;
+  createsContent: string[];
+  skills: string[];
+  startingPrice: string;
+  profilePhotoUrl: string | null;
+  languages: string[];
+  experienceLevel: ExperienceLevel | null;
+  availability: AvailabilityStatus;
+  portfolioItems: PortfolioItem[];
+  averageRating: number | null;
+  reviewCount: number;
+  invitedRequirementIds: string[];
+}
 
 export interface PortfolioItem {
   id: string;
@@ -1019,6 +1085,71 @@ export async function raiseProjectDispute(
   payload: { reason: string; evidenceNotes: string }
 ) {
   return requestJson<ApiResponse>(`/api/projects/${projectId}/dispute`, "POST", payload);
+}
+
+// ============================================================
+// REVIEWS & PROFESSIONALS DISCOVERY
+// ============================================================
+
+export async function submitProjectReview(
+  projectId: string,
+  payload: {
+    rating: number;
+    qualityRating?: number;
+    communicationRating?: number;
+    timelinessRating?: number;
+    comment: string;
+  }
+): Promise<ProjectReviewItem> {
+  const res = await requestJson<ApiResponse<ProjectReviewItem>>(
+    `/api/reviews/projects/${projectId}`,
+    "POST",
+    payload
+  );
+  return res.data!;
+}
+
+export async function fetchCreatorReviews(
+  creatorId: string
+): Promise<CreatorRatingStats> {
+  const res = await requestJson<ApiResponse<CreatorRatingStats>>(
+    `/api/reviews/creators/${creatorId}`,
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function discoverProfessionals(filters?: {
+  q?: string;
+  category?: string;
+  experienceLevel?: string;
+  availability?: string;
+}): Promise<ProfessionalDiscoveryItem[]> {
+  const params = new URLSearchParams();
+  if (filters?.q?.trim()) params.set("q", filters.q.trim());
+  if (filters?.category && filters.category !== "ALL") {
+    params.set("category", filters.category);
+  }
+  if (filters?.experienceLevel && filters.experienceLevel !== "ALL") {
+    params.set("experienceLevel", filters.experienceLevel);
+  }
+  if (filters?.availability && filters.availability !== "ALL") {
+    params.set("availability", filters.availability);
+  }
+  const qs = params.toString();
+  const res = await requestJson<ApiResponse<ProfessionalDiscoveryItem[]>>(
+    `/api/professionals${qs ? `?${qs}` : ""}`,
+    "GET"
+  );
+  return res.data!;
+}
+
+export async function inviteCreatorToRequirement(payload: {
+  requirementId: string;
+  creatorId: string;
+  message: string;
+}) {
+  return requestJson<ApiResponse>("/api/professionals/invite", "POST", payload);
 }
 
 export async function fetchCommunityStats(): Promise<CommunityStats | null> {

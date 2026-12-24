@@ -10,6 +10,7 @@ import { BusinessRequirementsView } from "@/components/dashboard/requirements/bu
 import { CreatorDiscoverView } from "@/components/dashboard/discover/creator-discover-view";
 import { MessagesView } from "@/components/dashboard/chat/messages-view";
 import { ProjectsWorkspaceView } from "@/components/dashboard/projects/projects-workspace-view";
+import { BusinessProfessionalsView } from "@/components/dashboard/professionals/business-professionals-view";
 
 export function DashboardStage({ role }: { role: UserRole }) {
   const { data: user } = useCurrentUserQuery();
@@ -41,6 +42,8 @@ export function DashboardStage({ role }: { role: UserRole }) {
         )
       ) : currentTab.id === "requirements" && role === "business" ? (
         <BusinessRequirementsView />
+      ) : currentTab.id === "professionals" && role === "business" ? (
+        <BusinessProfessionalsView />
       ) : currentTab.id === "discover" && role === "creator" ? (
         <CreatorDiscoverView />
       ) : currentTab.id === "projects" ? (

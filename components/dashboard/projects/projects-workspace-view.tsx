@@ -14,6 +14,7 @@ import {
   MessageSquare,
   RefreshCw,
   ShieldCheck,
+  Star,
   Upload,
 } from "lucide-react";
 import {
@@ -34,6 +35,7 @@ import {
   RevisionRequestModal,
   SubmitDeliverableModal,
 } from "./delivery-modals";
+import { ProjectReviewModal } from "./review-modal";
 
 const STATUS_BADGE: Record<ProjectStatus, string> = {
   IN_PROGRESS: "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
@@ -61,6 +63,7 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
   const [approveTarget, setApproveTarget] = useState<ProjectDetailItem | null>(null);
   const [revisionTarget, setRevisionTarget] = useState<ProjectDetailItem | null>(null);
   const [disputeTarget, setDisputeTarget] = useState<ProjectDetailItem | null>(null);
+  const [rateTarget, setRateTarget] = useState<ProjectDetailItem | null>(null);
 
   const jumpToChat = (conversationId: string) => {
     setActiveConversationId(conversationId);
@@ -126,6 +129,11 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
           ["IN_PROGRESS", "SUBMITTED_FOR_REVIEW", "REVISION_REQUESTED"].includes(
             project.status
           ) || clearanceActive;
+        const myExistingReview = (project.reviews ?? []).find(
+          (r) => r.reviewerRole === role
+        );
+        const canLeaveReview =
+          project.status === "COMPLETED" && !myExistingReview;
 
         return (
           <article
@@ -211,6 +219,18 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
                   >
                     <AlertTriangle className="w-3.5 h-3.5 mr-1.5" />
                     Dispute
+                  </Button>
+                )}
+
+                {canLeaveReview && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setRateTarget(project)}
+                    className="rounded-xl cursor-pointer"
+                  >
+                    <Star className="w-3.5 h-3.5 mr-1.5" />
+                    Leave Review
                   </Button>
                 )}
               </div>
@@ -386,6 +406,36 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
               </div>
             )}
 
+            {/* Verified Reviews */}
+            {(project.reviews ?? []).length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-foreground">
+                  Verified Reviews
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(project.reviews ?? []).map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground capitalize">
+                          {rev.reviewerRole === role
+                            ? "Your Review"
+                            : `${rev.reviewerRole} Review`}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          {rev.rating}.0
+                        </span>
+                      </div>
+                      <p className="text-muted-foreground">{rev.comment}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Dispute History */}
             {project.disputes.length > 0 && (
               <div className="space-y-2">
@@ -470,6 +520,21 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
           onOpenChange={(val) => !val && setDisputeTarget(null)}
           projectId={disputeTarget.id}
           conversationId={disputeTarget.conversationId}
+          role={role}
+        />
+      )}
+
+      {rateTarget && (
+        <ProjectReviewModal
+          open={Boolean(rateTarget)}
+          onOpenChange={(val) => !val && setRateTarget(null)}
+          projectId={rateTarget.id}
+          projectTitle={rateTarget.agreement.title}
+          counterpartName={
+            role === "business"
+              ? rateTarget.creator.displayName || rateTarget.creator.fullName
+              : rateTarget.business.businessName
+          }
           role={role}
         />
       )}

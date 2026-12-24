@@ -1,7 +1,7 @@
 "use client";
 
-import { BadgeCheck, ExternalLink, MapPin } from "lucide-react";
-import type { CreatorProfile } from "@/lib/api";
+import { BadgeCheck, ExternalLink, MapPin, Star } from "lucide-react";
+import type { CreatorProfile, CreatorPublicShowcase } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -21,12 +21,14 @@ export function CreatorPublicPreview({
   open,
   onOpenChange,
 }: {
-  profile: CreatorProfile;
+  profile: CreatorProfile | CreatorPublicShowcase;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const publicItems = profile.portfolioItems.filter((item) => item.isPublic);
   const displayName = profile.displayName || profile.fullName;
+  const ratingStats =
+    "ratingStats" in profile ? profile.ratingStats : undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -179,6 +181,44 @@ export function CreatorPublicPreview({
               </div>
             )}
           </div>
+
+          {ratingStats && ratingStats.reviewCount > 0 && (
+            <div className="space-y-3 pt-2 border-t border-border/70">
+              <div className="flex items-center justify-between">
+                <h4 className="font-heading font-600 text-sm text-foreground">
+                  Verified Client Reviews
+                </h4>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  {ratingStats.averageRating?.toFixed(1)} ·{" "}
+                  {ratingStats.reviewCount} review
+                  {ratingStats.reviewCount === 1 ? "" : "s"}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {ratingStats.reviews.slice(0, 5).map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-xl border border-border bg-muted/20 p-3 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-foreground">
+                        {rev.reviewerName} ·{" "}
+                        <span className="font-normal text-muted-foreground">
+                          {rev.projectTitle}
+                        </span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        {rev.rating}.0
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground">{rev.comment}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -202,6 +202,12 @@ export function CreatorDiscoverView() {
                 </div>
 
                 <div>
+                  {item.myInvite && (
+                    <div className="mb-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
+                      <span className="font-semibold">Invited by Brand:</span>{" "}
+                      {item.myInvite.message}
+                    </div>
+                  )}
                   <h3 className="font-heading font-600 text-lg text-foreground leading-snug">
                     {item.title}
                   </h3>
