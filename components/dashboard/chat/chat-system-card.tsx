@@ -226,7 +226,9 @@ export function ChatSystemCard({
               className="h-8 rounded-xl text-xs cursor-pointer"
             >
               <FolderKanban className="w-3.5 h-3.5 mr-1.5" />
-              View Unlocked Files in Projects
+              {role === "business"
+                ? "View Unlocked Files in Projects"
+                : "View Project & Payout"}
             </Button>
           )}
         </div>
