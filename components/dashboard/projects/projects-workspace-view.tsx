@@ -263,14 +263,14 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
                   </Button>
                 )}
 
-                {role === "creator" &&
-                  project.status === "COMPLETED" &&
+                {project.status === "COMPLETED" &&
                   paymentStatus === "RELEASE_PENDING" && (
                     <ReleasePayoutButton
+                      role={role}
                       projectId={project.id}
                       conversationId={project.conversationId}
                       clearanceEndsAt={project.agreement.payment?.clearanceEndsAt}
-                      clearanceActive={Boolean(clearanceActive)}
+                      clearanceActive={role === "creator" && Boolean(clearanceActive)}
                     />
                   )}
 
@@ -603,11 +603,13 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
 }
 
 function ReleasePayoutButton({
+  role,
   projectId,
   conversationId,
   clearanceEndsAt,
   clearanceActive,
 }: {
+  role: UserRole;
   projectId: string;
   conversationId: string;
   clearanceEndsAt?: string | null;
@@ -621,7 +623,7 @@ function ReleasePayoutButton({
   const handleRelease = async () => {
     try {
       await releaseMutation.mutateAsync();
-      toast.success("Payout released to your linked bank account!");
+      toast.success("Payout released to creator's linked bank account!");
     } catch (err) {
       toast.error(
         err instanceof ApiRequestError
@@ -639,9 +641,11 @@ function ReleasePayoutButton({
       disabled={clearanceActive || releaseMutation.isPending}
       onClick={handleRelease}
       title={
-        clearanceActive && clearanceEndsAt
-          ? `Available after 48h clearance (${new Date(clearanceEndsAt).toLocaleString("en-IN")})`
-          : "Release held Razorpay Route payout to bank"
+        role === "business"
+          ? "Skip 48h clearance hold and release payout immediately"
+          : clearanceActive && clearanceEndsAt
+            ? `Available after 48h clearance (${new Date(clearanceEndsAt).toLocaleString("en-IN")})`
+            : "Release held Razorpay Route payout to bank"
       }
       className="rounded-xl cursor-pointer"
     >
@@ -649,7 +653,11 @@ function ReleasePayoutButton({
         <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
       )}
       <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-emerald-500" />
-      {clearanceActive ? "48h Clearance Hold" : "Release Payout"}
+      {role === "business"
+        ? "Release Now (Skip 48h)"
+        : clearanceActive
+          ? "48h Clearance Hold"
+          : "Release Payout"}
     </Button>
   );
 }
