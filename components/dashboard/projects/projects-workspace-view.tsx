@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Briefcase,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Download,
   ExternalLink,
@@ -69,6 +70,11 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
   const [revisionTarget, setRevisionTarget] = useState<ProjectDetailItem | null>(null);
   const [disputeTarget, setDisputeTarget] = useState<ProjectDetailItem | null>(null);
   const [rateTarget, setRateTarget] = useState<ProjectDetailItem | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const jumpToChat = (conversationId: string) => {
     setActiveConversationId(conversationId);
@@ -139,15 +145,27 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
         );
         const canLeaveReview =
           project.status === "COMPLETED" && !myExistingReview;
+        const isExpanded = Boolean(expandedIds[project.id]);
 
         return (
           <article
             key={project.id}
-            className="rounded-3xl border border-border bg-card p-5 sm:p-6 space-y-5 shadow-sm"
+            className="rounded-3xl border border-border bg-card p-5 sm:p-6 space-y-4 shadow-sm"
           >
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div className="space-y-1">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => toggleExpanded(project.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleExpanded(project.id);
+                  }
+                }}
+                className="space-y-1.5 cursor-pointer flex-1 min-w-0"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-heading font-700 text-lg text-foreground">
                     {project.agreement.title}
@@ -161,11 +179,17 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
                 <p className="text-xs text-muted-foreground">
                   {role === "business" ? "Creator" : "Business"}:{" "}
                   <span className="font-medium text-foreground">{counterpartName}</span>{" "}
-                  · {project.requirement.category}
+                  · {project.requirement.category} ·{" "}
+                  <span className="font-medium text-foreground">
+                    {formatInrFromPaise(project.agreement.agreedAmountPaise)}
+                  </span>{" "}
+                  · Due {new Date(project.deadline).toLocaleDateString("en-IN")} ·{" "}
+                  {project.revisionsUsed}/{project.revisionsIncluded} rev ·{" "}
+                  {project.deliverables.length} v
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Button
                   type="button"
                   size="sm"
@@ -249,10 +273,28 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
                       clearanceActive={Boolean(clearanceActive)}
                     />
                   )}
+
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  onClick={() => toggleExpanded(project.id)}
+                  aria-label={isExpanded ? "Collapse project details" : "Expand project details"}
+                  aria-expanded={isExpanded}
+                  className="rounded-xl cursor-pointer"
+                >
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      isExpanded ? "rotate-180" : ""
+                    }`}
+                  />
+                </Button>
               </div>
             </div>
 
-            {/* Summary KPIs */}
+            {isExpanded && (
+              <div className="space-y-5 pt-4 border-t border-border/60">
+                {/* Summary KPIs */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="rounded-2xl border border-border/70 bg-muted/30 p-3">
                 <p className="text-muted-foreground">Payment Secured</p>
@@ -477,6 +519,8 @@ export function ProjectsWorkspaceView({ role }: { role: UserRole }) {
                     )}
                   </div>
                 ))}
+              </div>
+            )}
               </div>
             )}
           </article>
