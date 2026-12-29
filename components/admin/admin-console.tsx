@@ -1497,7 +1497,6 @@ export function AdminConsole() {
         }}
       >
         <DialogContent
-          onOpenAutoFocus={(e) => e.preventDefault()}
           className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto p-6"
         >
           {loadingUserDetail && !creatorDetail ? (
@@ -1639,7 +1638,6 @@ export function AdminConsole() {
         }}
       >
         <DialogContent
-          onOpenAutoFocus={(e) => e.preventDefault()}
           className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto p-6"
         >
           {loadingUserDetail && !businessDetail ? (
