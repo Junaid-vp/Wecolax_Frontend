@@ -126,7 +126,9 @@ export function LoginForm({
     return (
       <div className={cn(wrapperClass, "flex flex-col items-center justify-center min-h-[260px]")}>
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground mb-3" />
-        <p className="text-sm text-muted-foreground">Checking your session...</p>
+        <p className="text-sm text-muted-foreground">
+          {currentUser ? "Redirecting to your dashboard..." : "Checking your session..."}
+        </p>
       </div>
     );
   }

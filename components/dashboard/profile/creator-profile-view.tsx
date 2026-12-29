@@ -158,15 +158,16 @@ function CreatorProfileForm({ profile }: { profile: CreatorProfile }) {
             </p>
           </div>
 
-          <div className="max-w-xs">
-            <Label className="mb-2 block">Profile Photo</Label>
+          <div className="flex flex-col items-center py-2">
+            <Label className="mb-3 block text-center">Profile Photo</Label>
             <ImageUpload
               value={form.profilePhotoUrl}
               onChange={(url) => updateField("profilePhotoUrl", url)}
               label="Upload profile photo"
+              variant="circle"
             />
             {errors.profilePhotoUrl && (
-              <p className="text-xs text-destructive mt-1">
+              <p className="text-xs text-destructive mt-2 text-center">
                 {errors.profilePhotoUrl[0]}
               </p>
             )}
