@@ -104,6 +104,7 @@ export function AdminConsole() {
   const [tab, setTab] = useState<AdminTab>("overview");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Data states
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
@@ -167,6 +168,7 @@ export function AdminConsole() {
   const loadActiveTab = useCallback(async () => {
     if (!authenticated) return;
     setLoading(true);
+    setLoadError(null);
     try {
       if (tab === "overview") {
         const data = await getAdminOverview();
@@ -217,9 +219,10 @@ export function AdminConsole() {
         setAuditLogs(await getAdminAuditLogs(150));
       }
     } catch (err) {
-      toast.error(
-        err instanceof ApiRequestError ? err.message : "Failed to load data."
-      );
+      const msg =
+        err instanceof ApiRequestError ? err.message : "Failed to load data.";
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -373,6 +376,7 @@ export function AdminConsole() {
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="admin@wecolax.com"
+                autoComplete="email"
                 autoFocus
                 required
               />
@@ -388,6 +392,7 @@ export function AdminConsole() {
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="Enter ADMIN_PASSWORD"
+                  autoComplete="current-password"
                   className="pl-9"
                   required
                 />
@@ -556,7 +561,14 @@ export function AdminConsole() {
               </div>
             </div>
 
-            <div className="flex lg:hidden items-center gap-2">
+            <div className="flex items-center gap-2">
+              {loading && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Loading...
+                </span>
+              )}
+              <div className="flex lg:hidden items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -575,6 +587,7 @@ export function AdminConsole() {
               >
                 <LogOut className="w-3.5 h-3.5" />
               </Button>
+              </div>
             </div>
           </div>
 
@@ -600,7 +613,29 @@ export function AdminConsole() {
         </header>
 
         <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {loadError && (
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs text-destructive">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{loadError}</span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void loadActiveTab()}
+              className="rounded-xl shrink-0 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              Retry
+            </Button>
+          </div>
+        )}
+
         {/* OVERVIEW TAB */}
+        {tab === "overview" && loading && !overview && (
+          <OverviewSkeleton />
+        )}
         {tab === "overview" && overview && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -641,7 +676,10 @@ export function AdminConsole() {
         )}
 
         {/* SETTINGS TAB */}
-        {tab === "settings" && (
+        {tab === "settings" && loading && !settings && (
+          <SettingsSkeleton />
+        )}
+        {tab === "settings" && (!loading || settings) && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handleSaveSettings}
@@ -799,6 +837,13 @@ export function AdminConsole() {
               </div>
             </div>
 
+            {loading && creators.length === 0 ? (
+              <ListSkeleton count={5} />
+            ) : creators.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+                No creators found matching your filters.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 gap-3">
               {creators.map((c) => (
                 <div key={c.id} className="rounded-2xl border border-border bg-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -881,6 +926,7 @@ export function AdminConsole() {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -912,6 +958,13 @@ export function AdminConsole() {
               </div>
             </div>
 
+            {loading && businesses.length === 0 ? (
+              <ListSkeleton count={5} />
+            ) : businesses.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+                No businesses found matching your filters.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 gap-3">
               {businesses.map((b) => (
                 <div key={b.id} className="rounded-2xl border border-border bg-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -991,6 +1044,7 @@ export function AdminConsole() {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -1023,6 +1077,13 @@ export function AdminConsole() {
               </div>
             </div>
 
+            {loading && payments.length === 0 ? (
+              <ListSkeleton count={4} />
+            ) : payments.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+                No payments recorded yet.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 gap-3">
               {payments.map((p) => (
                 <div key={p.id} className="rounded-2xl border border-border bg-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1094,6 +1155,7 @@ export function AdminConsole() {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 
@@ -1387,6 +1449,9 @@ export function AdminConsole() {
 
         {/* AUDIT LOG TAB */}
         {tab === "audit" && (
+          loading && auditLogs.length === 0 ? (
+            <ListSkeleton count={4} />
+          ) : (
           <div className="rounded-2xl border border-border bg-card divide-y divide-border">
             {auditLogs.length === 0 ? (
               <p className="p-6 text-xs text-muted-foreground text-center">No audit logs yet.</p>
@@ -1404,6 +1469,7 @@ export function AdminConsole() {
               ))
             )}
           </div>
+          )
         )}
         </main>
       </div>
@@ -1634,6 +1700,72 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub: st
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="font-heading font-700 text-2xl text-foreground">{value}</p>
       <p className="text-[11px] text-muted-foreground">{sub}</p>
+    </div>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse" aria-label="Loading overview">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="rounded-2xl border border-border bg-card p-4 space-y-3">
+            <div className="h-3 w-24 rounded bg-muted" />
+            <div className="h-7 w-32 rounded bg-muted" />
+            <div className="h-3 w-40 rounded bg-muted/70" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+        <div className="h-4 w-40 rounded bg-muted" />
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-8 w-full rounded-lg bg-muted/60" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SettingsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse" aria-label="Loading settings">
+      <div className="lg:col-span-7 rounded-2xl border border-border bg-card p-6 space-y-5">
+        <div className="h-5 w-56 rounded bg-muted" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-2">
+              <div className="h-3 w-28 rounded bg-muted" />
+              <div className="h-10 w-full rounded-xl bg-muted/70" />
+            </div>
+          ))}
+        </div>
+        <div className="h-9 w-40 rounded-xl bg-muted" />
+      </div>
+      <div className="lg:col-span-5 rounded-2xl border border-border bg-card p-6 space-y-4">
+        <div className="h-5 w-44 rounded bg-muted" />
+        <div className="h-28 w-full rounded-xl bg-muted/70" />
+        <div className="h-16 w-full rounded-xl bg-muted/50" />
+      </div>
+    </div>
+  );
+}
+
+function ListSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="space-y-3 animate-pulse" aria-label="Loading list">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="rounded-2xl border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2 flex-1">
+            <div className="h-4 w-48 rounded bg-muted" />
+            <div className="h-3 w-72 max-w-full rounded bg-muted/70" />
+            <div className="h-3 w-56 max-w-full rounded bg-muted/50" />
+          </div>
+          <div className="flex gap-2">
+            <div className="h-8 w-24 rounded-xl bg-muted" />
+            <div className="h-8 w-20 rounded-xl bg-muted" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
