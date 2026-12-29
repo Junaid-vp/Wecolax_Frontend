@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   BadgeCheck,
@@ -120,8 +120,12 @@ export function AdminConsole() {
   const [selectedDisputeId, setSelectedDisputeId] = useState<string | null>(null);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogItem[]>([]);
   const [creatorDetail, setCreatorDetail] = useState<AdminCreatorDetail | null>(null);
+  const [creatorModalOpen, setCreatorModalOpen] = useState(false);
   const [businessDetail, setBusinessDetail] = useState<AdminBusinessDetail | null>(null);
+  const [businessModalOpen, setBusinessModalOpen] = useState(false);
   const [loadingUserDetail, setLoadingUserDetail] = useState(false);
+  const creatorDetailCacheRef = useRef<Map<string, AdminCreatorDetail>>(new Map());
+  const businessDetailCacheRef = useRef<Map<string, AdminBusinessDetail>>(new Map());
 
   // Filters
   const [creatorQuery, setCreatorQuery] = useState("");
@@ -270,10 +274,16 @@ export function AdminConsole() {
   }, []);
 
   const openCreatorDetail = async (id: string) => {
-    setLoadingUserDetail(true);
+    const cached = creatorDetailCacheRef.current.get(id);
+    setCreatorDetail(cached ?? null);
+    setCreatorModalOpen(true);
+    setLoadingUserDetail(!cached);
     try {
-      setCreatorDetail(await getAdminCreatorDetail(id));
+      const fresh = await getAdminCreatorDetail(id);
+      creatorDetailCacheRef.current.set(id, fresh);
+      setCreatorDetail(fresh);
     } catch (err) {
+      if (!cached) setCreatorModalOpen(false);
       toast.error(err instanceof ApiRequestError ? err.message : "Could not load creator details.");
     } finally {
       setLoadingUserDetail(false);
@@ -281,10 +291,16 @@ export function AdminConsole() {
   };
 
   const openBusinessDetail = async (id: string) => {
-    setLoadingUserDetail(true);
+    const cached = businessDetailCacheRef.current.get(id);
+    setBusinessDetail(cached ?? null);
+    setBusinessModalOpen(true);
+    setLoadingUserDetail(!cached);
     try {
-      setBusinessDetail(await getAdminBusinessDetail(id));
+      const fresh = await getAdminBusinessDetail(id);
+      businessDetailCacheRef.current.set(id, fresh);
+      setBusinessDetail(fresh);
     } catch (err) {
+      if (!cached) setBusinessModalOpen(false);
       toast.error(err instanceof ApiRequestError ? err.message : "Could not load business details.");
     } finally {
       setLoadingUserDetail(false);
@@ -872,7 +888,6 @@ export function AdminConsole() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={loadingUserDetail}
                       onClick={() => void openCreatorDetail(c.id)}
                       className="rounded-xl cursor-pointer"
                     >
@@ -990,7 +1005,6 @@ export function AdminConsole() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={loadingUserDetail}
                       onClick={() => void openBusinessDetail(b.id)}
                       className="rounded-xl cursor-pointer"
                     >
@@ -1475,9 +1489,26 @@ export function AdminConsole() {
       </div>
 
       {/* CREATOR FULL DETAILS MODAL */}
-      <Dialog open={Boolean(creatorDetail)} onOpenChange={(o) => !o && setCreatorDetail(null)}>
-        <DialogContent className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto p-6">
-          {creatorDetail && (
+      <Dialog
+        open={creatorModalOpen}
+        onOpenChange={(o) => {
+          setCreatorModalOpen(o);
+          if (!o) setCreatorDetail(null);
+        }}
+      >
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto p-6"
+        >
+          {loadingUserDetail && !creatorDetail ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Loading Creator Details...</DialogTitle>
+                <DialogDescription>Fetching full profile, payout & portfolio records.</DialogDescription>
+              </DialogHeader>
+              <DetailModalSkeleton />
+            </>
+          ) : creatorDetail ? (
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
@@ -1595,14 +1626,31 @@ export function AdminConsole() {
                 )}
               </div>
             </>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
 
       {/* BUSINESS FULL DETAILS MODAL */}
-      <Dialog open={Boolean(businessDetail)} onOpenChange={(o) => !o && setBusinessDetail(null)}>
-        <DialogContent className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto p-6">
-          {businessDetail && (
+      <Dialog
+        open={businessModalOpen}
+        onOpenChange={(o) => {
+          setBusinessModalOpen(o);
+          if (!o) setBusinessDetail(null);
+        }}
+      >
+        <DialogContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="sm:max-w-3xl max-h-[88dvh] overflow-y-auto p-6"
+        >
+          {loadingUserDetail && !businessDetail ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Loading Business Details...</DialogTitle>
+                <DialogDescription>Fetching full company profile & requirements.</DialogDescription>
+              </DialogHeader>
+              <DetailModalSkeleton />
+            </>
+          ) : businessDetail ? (
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
@@ -1687,7 +1735,7 @@ export function AdminConsole() {
                 </div>
               </div>
             </>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>
@@ -1745,6 +1793,27 @@ function SettingsSkeleton() {
         <div className="h-5 w-44 rounded bg-muted" />
         <div className="h-28 w-full rounded-xl bg-muted/70" />
         <div className="h-16 w-full rounded-xl bg-muted/50" />
+      </div>
+    </div>
+  );
+}
+
+function DetailModalSkeleton() {
+  return (
+    <div className="space-y-4 mt-2 animate-pulse">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border bg-muted/20 p-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-4 w-3/4 rounded bg-muted" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="h-16 rounded-xl bg-muted/60" />
+        <div className="h-16 rounded-xl bg-muted/60" />
+      </div>
+      <div className="h-20 rounded-xl border border-border bg-muted/40" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="h-16 rounded-xl bg-muted/50" />
+        <div className="h-16 rounded-xl bg-muted/50" />
       </div>
     </div>
   );
