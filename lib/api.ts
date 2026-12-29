@@ -69,6 +69,7 @@ export interface DiscoverRequirementItem {
     city: string;
     country: string;
     status: string;
+    isVerified?: boolean;
   };
   requestCount: number;
   myInvite?: {
@@ -223,6 +224,7 @@ export interface ChatConversation {
     country: string;
     online: boolean;
     lastSeenAt: string | null;
+    isVerified?: boolean;
   };
   lastMessage: ChatMessage | null;
   latestAgreement?: ChatAgreementSummary | null;
@@ -482,6 +484,7 @@ export interface ProfessionalDiscoveryItem {
   languages: string[];
   experienceLevel: ExperienceLevel | null;
   availability: AvailabilityStatus;
+  isVerified?: boolean;
   portfolioItems: PortfolioItem[];
   averageRating: number | null;
   reviewCount: number;

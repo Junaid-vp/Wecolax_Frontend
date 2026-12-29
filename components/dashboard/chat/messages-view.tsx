@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { VerifiedBadge } from "@/components/ui/verified-badge";
 import {
   ApiRequestError,
   type ChatAgreementSummary,
@@ -538,10 +539,13 @@ export function MessagesView({ role }: { role: UserRole }) {
 
                   return (
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <p className="text-sm font-semibold text-foreground truncate">
                           {activeConversation.counterpart.name}
                         </p>
+                        {activeConversation.counterpart.isVerified && (
+                          <VerifiedBadge />
+                        )}
                         <span
                           className={cn(
                             "w-2 h-2 rounded-full shrink-0",

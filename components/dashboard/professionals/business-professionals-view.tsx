@@ -27,6 +27,7 @@ import {
   useInviteCreatorMutation,
   useProfessionalsQuery,
 } from "@/hooks/use-reviews";
+import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { CreatorPublicPreview } from "@/components/dashboard/profile/creator-public-preview";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
@@ -165,9 +166,12 @@ export function BusinessProfessionalsView() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="font-heading font-600 text-base text-foreground truncate">
-                          {creator.name}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-heading font-600 text-base text-foreground truncate">
+                            {creator.name}
+                          </p>
+                          {creator.isVerified && <VerifiedBadge />}
+                        </div>
                         <p className="text-xs text-muted-foreground truncate">
                           {creator.headline || "Verified Creator"}
                         </p>

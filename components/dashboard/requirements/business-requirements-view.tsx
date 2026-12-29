@@ -229,51 +229,61 @@ export function BusinessRequirementsView() {
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-1.5 pt-3 border-t border-border/60">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openEdit(item)}
-                  className="min-h-[36px] cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5 mr-1.5" />
-                  Edit
-                </Button>
-                {item.status === "OPEN" && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void changeStatus(item.id, "PAUSED")}
-                    className="min-h-[36px] cursor-pointer"
-                  >
-                    <Pause className="w-3.5 h-3.5 mr-1.5" />
-                    Pause
-                  </Button>
-                )}
-                {(item.status === "PAUSED" || item.status === "DRAFT") && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void changeStatus(item.id, "OPEN")}
-                    className="min-h-[36px] cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 mr-1.5" />
-                    Open
-                  </Button>
-                )}
-                {item.status !== "CLOSED" && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void changeStatus(item.id, "CLOSED")}
-                    className="min-h-[36px] text-destructive hover:text-destructive cursor-pointer"
-                  >
-                    <XCircle className="w-3.5 h-3.5 mr-1.5" />
-                    Close
-                  </Button>
+                {item.status === "COMPLETED" ? (
+                  <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 py-1.5">
+                    Work completed — requirement locked
+                  </span>
+                ) : item.status === "CLOSED" ? (
+                  <span className="text-xs font-medium text-muted-foreground py-1.5">
+                    Requirement closed
+                  </span>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEdit(item)}
+                      className="min-h-[36px] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5 mr-1.5" />
+                      Edit
+                    </Button>
+                    {item.status === "OPEN" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void changeStatus(item.id, "PAUSED")}
+                        className="min-h-[36px] cursor-pointer"
+                      >
+                        <Pause className="w-3.5 h-3.5 mr-1.5" />
+                        Pause
+                      </Button>
+                    )}
+                    {(item.status === "PAUSED" || item.status === "DRAFT") && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void changeStatus(item.id, "OPEN")}
+                        className="min-h-[36px] cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5 mr-1.5" />
+                        Open
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void changeStatus(item.id, "CLOSED")}
+                      className="min-h-[36px] text-destructive hover:text-destructive cursor-pointer"
+                    >
+                      <XCircle className="w-3.5 h-3.5 mr-1.5" />
+                      Close
+                    </Button>
+                  </>
                 )}
               </div>
             </div>

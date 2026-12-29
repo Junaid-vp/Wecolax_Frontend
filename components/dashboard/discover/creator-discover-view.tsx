@@ -26,6 +26,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 import { useChatStore } from "@/stores/chat-store";
 import { Button } from "@/components/ui/button";
+import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { CustomSelect } from "@/components/ui/custom-select";
 import {
   Dialog,
@@ -184,9 +185,12 @@ export function CreatorDiscoverView() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">
-                        {item.business.businessName}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-sm font-semibold text-foreground truncate">
+                          {item.business.businessName}
+                        </p>
+                        {item.business.isVerified && <VerifiedBadge />}
+                      </div>
                       <p className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
                         <MapPin className="w-3 h-3" />
                         {[item.business.city, item.business.country]

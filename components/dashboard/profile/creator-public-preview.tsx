@@ -59,8 +59,9 @@ export function CreatorPublicPreview({
                 <h3 className="font-heading font-700 text-xl text-foreground">
                   {displayName}
                 </h3>
-                {profile.status.toLowerCase() === "verified" && (
-                  <BadgeCheck className="w-4 h-4 text-emerald-500" />
+                {((profile as { isVerified?: boolean }).isVerified ||
+                  profile.status.toLowerCase() === "verified") && (
+                  <BadgeCheck className="w-4 h-4 text-sky-500" />
                 )}
                 <span className="text-[11px] rounded-full border border-border bg-muted px-2.5 py-0.5">
                   {AVAILABILITY_LABEL[profile.availability]}
